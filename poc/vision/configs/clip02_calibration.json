@@ -1,0 +1,33 @@
+{
+  "clip_id": "clip02_cru_pal_play2",
+  "pitch_spec": { "length_m": 105.0, "width_m": 68.0 },
+  "notes": "Pontos canônicos FIFA anotados manualmente nos keyframes 1920x1080 do lance 2 (Cruzeiro x Palmeiras, 1o 26:14-26:19).",
+  "anchors": [
+    {
+      "frame_index": 0,
+      "note": "Referência inicial no meio-campo do lance 2.",
+      "correspondences": [
+        { "name": "halfway_top_sideline", "landmark": "halfway_top_sideline", "image_px": [1607, 270] },
+        { "name": "center_circle_top", "landmark": "center_circle_top", "image_px": [1610, 421] },
+        { "name": "center_circle_left", "landmark": "center_circle_left", "image_px": [1070, 495] },
+        { "name": "center_circle_bottom", "landmark": "center_circle_bottom", "image_px": [1615, 601] },
+        { "name": "halfway_bottom_sideline", "landmark": "halfway_bottom_sideline", "image_px": [1622, 1072] },
+        { "name": "center_circle_nw", "pitch_m": [46.03, 27.53], "image_px": [1225, 437] },
+        { "name": "center_circle_sw", "pitch_m": [46.03, 40.47], "image_px": [1225, 567] }
+      ]
+    },
+    {
+      "frame_index": 115,
+      "note": "Keyframe de validação/reancoragem na grande área esquerda do lance 2.",
+      "correspondences": [
+        { "name": "left_top_corner", "landmark": "left_top_corner", "image_px": [1330, 349] },
+        { "name": "left_penalty_top_goal_line", "landmark": "left_penalty_top_goal_line", "image_px": [1054, 413] },
+        { "name": "left_penalty_top_corner", "landmark": "left_penalty_top_corner", "image_px": [1815, 444] },
+        { "name": "left_goal_area_bottom_goal_line", "landmark": "left_goal_area_bottom_goal_line", "image_px": [262, 588] },
+        { "name": "left_penalty_bottom_corner", "landmark": "left_penalty_bottom_corner", "image_px": [802, 767] },
+        { "name": "left_penalty_arc_top", "landmark": "left_penalty_arc_top", "image_px": [1550, 520] },
+        { "name": "left_penalty_arc_bottom", "landmark": "left_penalty_arc_bottom", "image_px": [1192, 636] }
+      ]
+    }
+  ]
+}

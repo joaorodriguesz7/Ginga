@@ -1,0 +1,47 @@
+{
+  "clip_id": "clip01_cru_pal_play1",
+  "pitch_spec": { "length_m": 105.0, "width_m": 68.0 },
+  "notes": "Pontos canônicos FIFA anotados manualmente a partir dos keyframes 1920x1080 do lance 1 (Cruzeiro x Palmeiras, 1o 23:40-23:51).",
+  "anchors": [
+    {
+      "frame_index": 0,
+      "note": "Referência inicial no meio-campo (linha central, círculo central e linha lateral superior).",
+      "correspondences": [
+        { "name": "halfway_top_sideline", "landmark": "halfway_top_sideline", "image_px": [1073, 307] },
+        { "name": "center_circle_top", "landmark": "center_circle_top", "image_px": [1080, 502] },
+        { "name": "center_spot", "landmark": "center_spot", "image_px": [1084, 608] },
+        { "name": "center_circle_bottom", "landmark": "center_circle_bottom", "image_px": [1087, 733] },
+        { "name": "center_circle_left", "landmark": "center_circle_left", "image_px": [398, 610] },
+        { "name": "center_circle_right", "landmark": "center_circle_right", "image_px": [1791, 612] }
+      ]
+    },
+    {
+      "frame_index": 210,
+      "note": "Keyframe de validação/reancoragem na aproximação da grande área esquerda.",
+      "correspondences": [
+        { "name": "left_top_corner", "landmark": "left_top_corner", "image_px": [588, 286] },
+        { "name": "left_penalty_top_goal_line", "landmark": "left_penalty_top_goal_line", "image_px": [286, 353] },
+        { "name": "left_penalty_top_corner", "landmark": "left_penalty_top_corner", "image_px": [1072, 386] },
+        { "name": "left_goal_area_top_corner", "landmark": "left_goal_area_top_corner", "image_px": [256, 434] },
+        { "name": "left_penalty_arc_top", "landmark": "left_penalty_arc_top", "image_px": [805, 467] },
+        { "name": "left_penalty_arc_bottom", "landmark": "left_penalty_arc_bottom", "image_px": [454, 591] }
+      ]
+    },
+    {
+      "frame_index": 270,
+      "note": "Keyframe de validação/reancoragem com grande área e pequena área esquerdas totalmente visíveis.",
+      "correspondences": [
+        { "name": "left_top_corner", "landmark": "left_top_corner", "image_px": [1356, 323] },
+        { "name": "left_penalty_top_goal_line", "landmark": "left_penalty_top_goal_line", "image_px": [1065, 391] },
+        { "name": "left_penalty_top_corner", "landmark": "left_penalty_top_corner", "image_px": [1865, 422] },
+        { "name": "left_goal_area_top_goal_line", "landmark": "left_goal_area_top_goal_line", "image_px": [787, 452] },
+        { "name": "left_goal_area_top_corner", "landmark": "left_goal_area_top_corner", "image_px": [1050, 465] },
+        { "name": "left_goal_area_bottom_corner", "landmark": "left_goal_area_bottom_corner", "image_px": [498, 602] },
+        { "name": "left_goal_area_bottom_goal_line", "landmark": "left_goal_area_bottom_goal_line", "image_px": [206, 581] },
+        { "name": "left_penalty_bottom_corner", "landmark": "left_penalty_bottom_corner", "image_px": [752, 777] },
+        { "name": "left_penalty_arc_top", "landmark": "left_penalty_arc_top", "image_px": [1597, 508] },
+        { "name": "left_penalty_arc_bottom", "landmark": "left_penalty_arc_bottom", "image_px": [1202, 632] }
+      ]
+    }
+  ]
+}
