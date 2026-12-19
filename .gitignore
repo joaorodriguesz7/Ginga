@@ -1,0 +1,50 @@
+# Ambiente Python e pacotes
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node.js / Visualizador 3D
+node_modules/
+poc/viewer/dist/
+poc/viewer/.vite/
+*.tsbuildinfo
+
+# Vídeos pesados, dados brutos, saídas intermediárias e amostras pessoais
+data/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.m4v
+poc/viewer/public/video/
+poc/viewer/public/data/*.json
+
+# Pesos de modelos e checkpoints
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.bin
+*.weights
+models/
+weights/
+
+# Credenciais, variáveis de ambiente e arquivos pessoais/SO
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.pem
+*.key
+*.log

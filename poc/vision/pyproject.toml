@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ginga-vision-poc"
+version = "0.1.0"
+description = "Prova de conceito da Fase 0 do GINGA Vision (detecção, rastreamento, calibração espacial e contrato tático)"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=1.26,<2.3",
+  "scipy>=1.13",
+  "opencv-python-headless>=4.10",
+  "onnxruntime>=1.19",
+  "torch>=2.4",
+  "torchvision>=0.19",
+  "rfdetr>=1.1",
+  "supervision>=0.25",
+  "pydantic>=2.9",
+  "psutil>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,13 @@
+# Menor stack selecionada para a Fase 0 do GINGA Vision
+# Todas as dependências principais possuem licenças permissivas (MIT / Apache-2.0 / BSD-3-Clause)
+numpy>=1.26,<2.3
+scipy>=1.13
+opencv-python-headless>=4.10
+onnxruntime>=1.19
+torch>=2.4
+torchvision>=0.19
+rfdetr>=1.1
+supervision>=0.25
+pydantic>=2.9
+psutil>=6.0
+pytest>=8.3
