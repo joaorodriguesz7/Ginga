@@ -14,8 +14,8 @@ Esta auditoria separa explicitamente o licenciamento de **código-fonte**, **pes
 | **RF-DETR Plus (Atto/Femto/Pico/XL/2XL)** | `roboflow/rf-detr` (`rfdetr_plus`) | Apache-2.0 (core) | **Roboflow PML 1.0** (restrição a self-hosting comercial) | COCO 2017 | **BLOQUEADO** (evitar PML 1.0) |
 | **YOLOX (S / M / L / X)** | `Megvii-BaseDetection/YOLOX` | **Apache-2.0** | **Apache-2.0** (`.pth` e `.onnx` oficiais) | COCO 2017 | **APROVADO** (usado via ONNX Runtime na Etapa 0.2) |
 | **Ultralytics YOLO (v8 / v11)** | `ultralytics/ultralytics` | **AGPL-3.0** | **AGPL-3.0** (herda copyleft de rede) | COCO 2017 | **REJEITADO** (risco AGPL-3.0) |
-| **Supervision (incl. ByteTrack)** | `roboflow/supervision` | **MIT** | N/A (algorítmico) | N/A | **APROVADO** (usado na Etapa 0.3) |
-| **Trackers** | `roboflow/trackers` | **Apache-2.0** | N/A | N/A | **APROVADO (reserva)** |
+| **Supervision** (`0.34.1`) | `roboflow/supervision` | **MIT** | N/A (utilitários de detecção) | N/A | **APROVADO** (usado nas Etapas 0.2–0.3) |
+| **Trackers (ByteTrack)** (`2.7.1`) | `roboflow/trackers` | **Apache-2.0** | N/A (algorítmico) | N/A | **APROVADO** (usado na Etapa 0.3 — `ByteTrackTracker`) |
 | **ByteTrack (repo original)** | `FoundationVision/ByteTrack` | **MIT** | Pesos MOT (pesquisa/Apache-2.0 YOLOX) | MOT17 / CrowdHuman (pesquisa) | **DISPENSADO** (substituído por `supervision`) |
 | **Deep-EIoU** | `hsiangwei0903/Deep-EIoU` | **Não declarada** (sem `LICENSE` na raiz — copyright padrão) | Pesos Re-ID terceiros (OSNet/SportsMOT) | SportsMOT (pesquisa) | **REJEITADO** (ausência de licença explícita) |
 | **SoccerNet `sn-gamestate`** | `SoccerNet/sn-gamestate` | **GPL-3.0** | Pesos mistos de sub-módulos | SoccerNet-GSR (pesquisa não-comercial / termos SoccerNet) | **APENAS REFERÊNCIA** |

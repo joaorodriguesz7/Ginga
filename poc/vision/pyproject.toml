@@ -16,6 +16,7 @@ dependencies = [
   "torchvision>=0.19",
   "rfdetr>=1.1",
   "supervision>=0.25",
+  "trackers>=2.7",
   "pydantic>=2.9",
   "psutil>=6.0",
 ]
