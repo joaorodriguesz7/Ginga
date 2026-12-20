@@ -11,14 +11,22 @@ __pycache__/
 dist/
 build/
 
-# Node.js / Visualizador 3D
+# Node.js / Next.js / Visualizador 3D
 node_modules/
+apps/web/.next/
+apps/web/out/
+.next/
+out/
+coverage/
+.vercel/
 poc/viewer/dist/
 poc/viewer/.vite/
 *.tsbuildinfo
+next-env.d.ts
 
-# Vídeos pesados, dados brutos, saídas intermediárias e amostras pessoais
+# Vídeos pesados, dados brutos, datasets, saídas intermediárias e amostras pessoais
 data/
+datasets/
 *.mp4
 *.mov
 *.mkv

@@ -1,0 +1,22 @@
+{
+  "name": "ginga-platform",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GINGA — Da várzea à prancheta: inteligência para quem vive o jogo.",
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@ginga/web",
+    "build": "npm run build --workspace=@ginga/web",
+    "start": "npm run start --workspace=@ginga/web",
+    "lint": "npm run lint --workspace=@ginga/web",
+    "typecheck": "npm run typecheck --workspace=@ginga/contracts && npm run typecheck --workspace=@ginga/domain && npm run typecheck --workspace=@ginga/web",
+    "test": "npm run test --workspace=@ginga/web",
+    "test:phase0": "PYTHONPATH=poc/vision/src poc/vision/.venv/bin/pytest -q poc/vision/tests"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
