@@ -94,3 +94,13 @@ Registro incremental de progresso por deltas verificados.
 - **Persistência**: `apps/web/src/lib/competicoes/sessionRepository.ts` (IndexedDB + fallback `localStorage`, validação Zod, `BroadcastChannel` anti-conflito entre abas e integração com continuidade na Home).
 - **Interface mobile-first (`/competicoes`)**: `CompeticoesWorkspace`, `PeladaSetupView`, `TeamsLineupView`, `LiveMatchView`, `BetweenMatchesView`, `SessionSummaryView` — fluxo completo utilizável com uma mão, troca por 2 toques, empréstimos editáveis, desempate rápido e recuperação após reload.
 - **Validação**: `typecheck`, `lint`, **37/37 Vitest** (incl. 360 partidas simuladas em 3 cenários de 120 jogos), **10/10 `pytest` Fase 0**, `next build` (`210 kB` First Load JS em `/competicoes`) e E2E mobile Chrome (`390×844`, `overflowPx: 0`, `recoveredAfterReload: true`, `consoleErrors: []`).
+
+---
+
+## 2026-12-20 — Fase 4: GINGA Playbook — 30 Modelos Históricos e Prancheta 2D
+
+### Concluído
+- **Catálogo canônico e contratos**: `GINGA-Playbook-30.json` (30 slugs únicos: 20 mundiais + 10 Brasileirão, 1970–2026) validado com Zod em `packages/contracts/src/playbook.ts`. Contagens vigentes atualizadas de 20 para 30 em `AGENTS.md`, `README.md`, `docs/PROJECT_OVERVIEW.md` e `docs/ROADMAP.md`.
+- **Motor 2D e 30 cenas autorais**: `packages/domain/src/playbook/` (`engine.ts`, `sceneBuilder.ts`, `scenes-*.ts`) no plano `105×68 m` com 30 cenas únicas (incluindo 11×11 para `barcelona-guardiola`, `milan-sacchi`, `flamengo-2019` e recortes explícitos como `corinthians-2015`).
+- **Rotas `/playbook` e `/playbook/[slug]`**: busca sem acentos, filtros por coleção/fase, preservação da busca ao voltar, prancheta exclusivamente 2D com relógio único `requestAnimationFrame` sem autoplay, pausa *"O que você faria agora?"* antes da 4ª etapa, risco/contramedida, fontes HTTPS recolhíveis e continuidade `ginga.playbook.progress.v1`.
+- **Validação**: `typecheck`, `lint`, **44/44 Vitest**, `next build` (`38/38` estáticas; `/playbook` `229 kB`, `/playbook/[slug]` `232 kB`, zero 3D/Python) e auditoria Chrome CDP em `390`/`768`/`1440 px` (`invalidSlugStatus: 404`, `maxOverflowPx: 0`, `reducedMotionDetected: true`, `keyboardScrubOk: true`, `consoleErrors: []`).

@@ -26,7 +26,7 @@ Organização ultrarrápida de partidas amadoras à beira do campo, operável co
 
 ### 2.2 GINGA Playbook (Biblioteca Tática Exclusivamente 2D)
 Ambiente didático de estudo tático dedicado exclusivamente a animações bidimensionais:
-- Biblioteca de **20 filosofias históricas do futebol** (incluindo Barcelona de Pep Guardiola, Barcelona de Johan Cruyff e Real Madrid de Carlo Ancelotti; demais filosofias definidas na Fase 4).
+- Biblioteca de **30 modelos históricos do futebol** (20 modelos mundiais em ordem histórica e 10 campanhas do Brasileirão, 1970–2026), com uma cena tática 2D autoral por modelo.
 - Prancheta tática 2D com animações reproduzíveis, pausáveis e com controle de velocidade para organização ofensiva, defensiva, transições, linhas de pressão, ocupação de espaços e superioridade numérica.
 - **Restrição permanente**: o Playbook é exclusivamente 2D e não contém visualizações tridimensionais.
 

@@ -8,7 +8,7 @@
 
 Três pilares independentes e complementares:
 - **GINGA Competições**: organização mobile-first de peladas amadoras (5+1, 6+1, grupos de 15/16/17, reservas, empréstimos, rodízio e placar rápido à beira do campo).
-- **GINGA Playbook**: biblioteca de 20 filosofias históricas com animações **exclusivamente 2D**.
+- **GINGA Playbook**: biblioteca de 30 modelos históricos (20 mundiais e 10 campanhas do Brasileirão, 1970–2026) com animações **exclusivamente 2D**.
 - **GINGA Vision**: central interativa de análise tática de partidas **profissionais** (futebol amador fora de escopo), operando em **três modos integrados**:
   1. **Modo 01 — Vídeo**: análise sobre vídeo local (30–60 s) com ferramentas manuais sempre operacionais + detecção assistida opcional.
   2. **Modo 02 — Campo 3D**: reconstrução tática assistida de **momentos específicos** com calibração independente e validada pelo usuário (substituindo definitivamente a reconstrução automática contínua da proposta inicial).
@@ -17,8 +17,8 @@ Três pilares independentes e complementares:
 ## 2. Arquitetura e Fronteiras
 
 - `apps/web/`: aplicação principal (Next.js App Router, React 19, TypeScript strict, Tailwind CSS v4, Motion, Lucide, Design System e GINGA Design Lab em `/dev/design-system` apenas em dev).
-- `packages/contracts/`: contratos tipados e validados em runtime com Zod (`v1.0.0` da Fase 0 + extensão assistida/simulação `v1.1.0`).
-- `packages/domain/`: domínio puro independente de frameworks (10 políticas de integridade do Vision e simulação imutável).
+- `packages/contracts/`: contratos tipados e validados em runtime com Zod (Vision `v1.0.0`/`v1.1.0`, Competições e Playbook).
+- `packages/domain/`: domínio puro independente de frameworks (políticas de integridade do Vision, motor de Competições e motor 2D + 30 cenas do Playbook).
 - `services/vision-engine/`: fronteira reservada para o motor Python local (nunca importado em `apps/web` nem executado em serverless).
 - `poc/` e `docs/fase-0/`: prova de conceito e evidências históricas da Fase 0 (`CONDITIONAL GO`) — **preservar integralmente**.
 

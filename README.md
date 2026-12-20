@@ -7,21 +7,24 @@ Plataforma brasileira de tecnologia esportiva dedicada ao futebol — pessoal, n
 ## Os Três Pilares
 
 1. **GINGA Competições** — Organização rápida e mobile-first de peladas amadoras à beira do campo (`5+1`, `6+1`, grupos de 15/16/17 jogadores, reservas, empréstimos temporários, rodízio e placar).
-2. **GINGA Playbook** — Biblioteca interativa de 20 filosofias históricas do futebol com prancheta e animações **exclusivamente 2D**.
+2. **GINGA Playbook** — Biblioteca interativa de 30 modelos históricos do futebol (20 mundiais em ordem histórica e 10 campanhas do Brasileirão, 1970–2026) com prancheta e animações **exclusivamente 2D**.
 3. **GINGA Vision** — Central interativa assistida de análise tática de partidas profissionais, em três modos integrados (**Vídeo**, **Campo 3D por momento** e **Simulação independente**).
 
 ## Estado Atual
 
 - **Fase 0 — Concluída (`CONDITIONAL GO`)**: validação técnica de visão computacional local em Apple M1 8 GiB preservada em [`poc/`](poc/) e [`docs/fase-0/`](docs/fase-0/RELATORIO-DE-VIABILIDADE.md).
-- **Fase 1 — Fundação Arquitetural, Identidade Visual e Design System**: estrutura modular Next.js App Router + `@ginga/contracts` + `@ginga/domain` (10 regras de integridade do Vision testadas), Design System *Deep Carbon & Telemetry Blue*, Motion System e **GINGA Design Lab**.
+- **Fase 1 — Concluída (`APROVADA`)**: fundação arquitetural modular Next.js App Router + `@ginga/contracts` + `@ginga/domain`, Design System *Deep Carbon & Telemetry Blue*, Motion System e **GINGA Design Lab**.
+- **Fase 2 — Concluída (`APROVADA`)**: interface global, navegação responsiva, `TacticalHero`, pilares assimétricos e continuidade local.
+- **Fase 3 — Concluída (`APROVADA`)**: **GINGA Competições** operacional mobile-first (`/competicoes`) com sorteio, empréstimos temporários, goleiros, rodízio justo, placar ao vivo e persistência IndexedDB.
+- **Fase 4 — Concluída (`APROVADA`)**: **GINGA Playbook** completo (`/playbook` e `/playbook/[slug]`) com 30 modelos históricos, 30 cenas táticas autorais e motor de animação exclusivamente 2D.
 
 ## Estrutura Principal
 
 ```text
 Ginga/
 ├── apps/web/                 # Aplicação Next.js (App Router, TS Strict, Tailwind v4, Design System)
-├── packages/contracts/       # Contratos versionados em runtime (Zod v1.0.0 e v1.1.0)
-├── packages/domain/          # Domínio puro do Vision (políticas de integridade e simulação imutável)
+├── packages/contracts/       # Contratos versionados em runtime (Vision, Competições e Playbook)
+├── packages/domain/          # Domínio puro (Vision, Competições e motor 2D + 30 cenas do Playbook)
 ├── services/vision-engine/   # Fronteira isolada para o motor Python local (Fases 5–6)
 ├── poc/                      # Prova de conceito da Fase 0 preservada (poc/vision + poc/viewer)
 └── docs/                     # Documentação oficial de produto, arquitetura, design e decisões
