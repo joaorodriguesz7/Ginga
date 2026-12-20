@@ -1,0 +1,15 @@
+# Roadmap Oficial — GINGA
+
+Sequência oficial de fases do projeto. Cada fase entrega resultados mensuráveis e verificáveis sem antecipar a implementação completa das fases subsequentes.
+
+| Fase | Status | Escopo Principal |
+| :--- | :---: | :--- |
+| **FASE 0** | **Concluída** (`CONDITIONAL GO`) | Prova de viabilidade técnica do GINGA Vision (auditoria de ambiente, RF-DETR vs YOLOX, ByteTrack, CIELAB, calibração espacial, contrato v1.0.0, visualizador 3D PoC e benchmarks). Preservada em `poc/` e `docs/fase-0/`. |
+| **FASE 1** | **Atual (Em conclusão)** | Fundação arquitetural modular (Next.js App Router, TypeScript strict, `@ginga/contracts`, `@ginga/domain`), identidade visual oficial (*Deep Carbon & Telemetry Blue*, logotipo *03 — Tactical Field*), Design System (tokens + 24 primitivos + 10 esportivos), Motion System, políticas de integridade do Vision reformulado e GINGA Design Lab (`/dev/design-system`). |
+| **FASE 2** | Planejada | Interface principal, navegação global responsiva (desktop + mobile), experiência global e estrutura de páginas dos três pilares. |
+| **FASE 3** | Planejada | **GINGA Competições** completo, com prioridade mobile-first (criação rápida, 5+1 / 6+1, 15/16/17 jogadores, reservas, empréstimos temporários, rodízio, placar e continuidade de sessão). |
+| **FASE 4** | Planejada | **GINGA Playbook** completo: biblioteca das 20 filosofias históricas e motor de animações táticas exclusivamente 2D. |
+| **FASE 5** | Planejada | **GINGA Vision — Modo 01 (Vídeo)**: editor audiovisual local, ferramentas manuais completas, detecção assistida e integração segura com o motor computacional Python local. |
+| **FASE 6** | Planejada | **GINGA Vision — Modos 02 e 03**: calibração assistida por momento, reconstrução tridimensional sob demanda (Three.js/R3F) e simulação independente de decisões táticas alternativas. |
+| **FASE 7** | Planejada | Integrações transversais, **Creative Engineering Nível 3** (transições vídeo↔campo, shaders de gramado, câmeras cinematográficas, iluminação/sombras adaptativas) e refinamento visual final. |
+| **FASE 8** | Planejada | Auditoria geral (segurança, performance Lighthouse, acessibilidade WCAG, testes finais), documentação de entrega e deploy controlado. |

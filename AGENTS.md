@@ -2,68 +2,57 @@
 
 > *"Da várzea à prancheta: inteligência para quem vive o jogo."*
 
-## 1. Visão Geral do Projeto
+## 1. Identidade e Escopo Aprovado
 
-**GINGA** é uma plataforma brasileira de inteligência futebolística, pessoal, não comercial e com orçamento recorrente de **R$ 0**.
+**GINGA** é uma plataforma brasileira de tecnologia esportiva dedicada ao futebol, pessoal, não comercial e com **orçamento recorrente de R$ 0**.
 
-Seus três pilares de produto são:
-- **GINGA Competições**: organização de futebol amador.
-- **GINGA Vision**: análise computacional de partidas profissionais.
-- **GINGA Playbook**: estudo de 20 filosofias históricas com animações exclusivamente 2D.
+Três pilares independentes e complementares:
+- **GINGA Competições**: organização mobile-first de peladas amadoras (5+1, 6+1, grupos de 15/16/17, reservas, empréstimos, rodízio e placar rápido à beira do campo).
+- **GINGA Playbook**: biblioteca de 20 filosofias históricas com animações **exclusivamente 2D**.
+- **GINGA Vision**: central interativa de análise tática de partidas **profissionais** (futebol amador fora de escopo), operando em **três modos integrados**:
+  1. **Modo 01 — Vídeo**: análise sobre vídeo local (30–60 s) com ferramentas manuais sempre operacionais + detecção assistida opcional.
+  2. **Modo 02 — Campo 3D**: reconstrução tática assistida de **momentos específicos** com calibração independente e validada pelo usuário (substituindo definitivamente a reconstrução automática contínua da proposta inicial).
+  3. **Modo 03 — Simulação**: criação de cenários hipotéticos independentes que nunca alteram os dados originais.
 
-### Escopo Atual — Fase 0 (Validação Técnica)
-Nesta fase, o trabalho é restrito **exclusivamente** à validação técnica do **GINGA Vision**, provando (ou refutando) de forma reproduzível a capacidade de transformar um trecho real de transmissão profissional de futebol em uma reconstrução tática 3D interativa sincronizada com o vídeo original, usando apenas bibliotecas open source, modelos gratuitos e processamento local.
+## 2. Arquitetura e Fronteiras
 
-## 2. Regras Invioláveis
+- `apps/web/`: aplicação principal (Next.js App Router, React 19, TypeScript strict, Tailwind CSS v4, Motion, Lucide, Design System e GINGA Design Lab em `/dev/design-system` apenas em dev).
+- `packages/contracts/`: contratos tipados e validados em runtime com Zod (`v1.0.0` da Fase 0 + extensão assistida/simulação `v1.1.0`).
+- `packages/domain/`: domínio puro independente de frameworks (10 políticas de integridade do Vision e simulação imutável).
+- `services/vision-engine/`: fronteira reservada para o motor Python local (nunca importado em `apps/web` nem executado em serverless).
+- `poc/` e `docs/fase-0/`: prova de conceito e evidências históricas da Fase 0 (`CONDITIONAL GO`) — **preservar integralmente**.
 
-1. **Orçamento zero**: não usar APIs pagas nem depender de GPU em nuvem paga.
-2. **Sem treinamento massivo**: não treinar grandes modelos do zero; reutilizar modelos abertos pré-treinados e algoritmos geométricos/estatísticos verificáveis.
-3. **Integridade absoluta de dados**:
-   - Nunca inventar dados de rastreamento.
-   - Nunca inventar posições de jogadores fora do enquadramento.
-   - Nunca apresentar dados simulados ou interpolados artificialmente como observações reais.
-   - Diferenciar explicitamente estados: `observed`, `estimated`, `manually_corrected` e `unavailable`.
-   - Classificar métricas sem ground truth confiável como **não verificadas**.
-4. **Escopo restrito na Fase 0**:
-   - Não construir dashboard definitivo de produção.
-   - Não implementar autenticação ou banco de dados de produção.
-   - Não desenvolver GINGA Competições nem GINGA Playbook.
-   - Não prometer reconstrução fotorrealista ou pose corporal 3D exata (trata-se de projeção tática sobre o plano do campo).
-   - Gravações de futebol amador estão fora do escopo do GINGA Vision.
-5. **Isolamento de PoC**: todo código experimental da Fase 0 permanece isolado em `poc/vision/` e `poc/viewer/`.
-6. **Higiene de repositório**: nunca versionar vídeos pesados, pesos de modelos, credenciais ou arquivos pessoais.
-7. **Idioma**:
-   - Português brasileiro para documentação, relatórios, logs de progresso e mensagens de commit.
-   - Inglês técnico para identificadores de código, contratos de schema e chaves de API quando apropriado.
-8. **Licenciamento**: auditar separadamente licenças de código, pesos de modelos e datasets; evitar copyleft viral (ex.: AGPL-3.0) na stack principal.
+Os módulos Competições, Playbook e Vision não devem depender das implementações internas uns dos outros.
 
-## 3. Identidade Visual Preliminar (Spatial Hybrid)
+## 3. Regras Invioláveis de Engenharia e Integridade
 
-Paleta **Deep Carbon & Telemetry Blue**:
-- Background: `#0B0E14`
-- Superfícies: `#131822`
-- Acento: `#3B82F6`
-- Bordas: `#64748B`
-- Texto principal: `#E2E8F0`
-- Texto secundário: `#94A3B8`
+1. **Orçamento R$ 0 e privacidade local**: nenhuma API paga, nenhuma GPU paga em nuvem, vídeos do usuário permanecem locais e nunca são enviados automaticamente a terceiros ou gravados em banco.
+2. **Integridade do GINGA Vision (10 regras)**:
+   - Nunca inventar posições `observed` para jogadores fora do enquadramento nem converter ausências (`missing_observations`) em coordenadas válidas.
+   - Trocas de câmera invalidam a calibração incompatível (*fail-closed*); cada calibração pertence a seu clipe, plano e momento.
+   - Medições em metros exigem geometria e escala validadas; posições `estimated` permanecem explicitamente identificadas.
+   - Correções manuais preservam histórico e procedência original; cenários simulados nunca alteram dados originais e são sempre marcados como simulação.
+   - Falhas do motor de IA nunca inutilizam o editor manual.
+3. **Hardware de referência**: Apple M1, **8 GiB de RAM unificada**, Metal/MPS, macOS. Não carregar Three.js/WebGL globalmente.
+4. **Higiene de código e repositório**: TypeScript `strict` sem `any` injustificado; nunca versionar vídeos, pesos de modelos, datasets, `.env` ou credenciais.
+5. **Idioma e Git**:
+   - **Português brasileiro** para interfaces, documentação, relatórios e **todos os commits** (Conventional Commits).
+   - **Inglês técnico** para identificadores de código, contratos e chaves técnicas.
+   - Nunca realizar `git push`, deploy ou operações destrutivas sem autorização explícita.
 
-Tipografia: `Plus Jakarta Sans`, `DM Sans` e `IBM Plex Mono`.
+## 4. Comandos de Validação
 
-Na Fase 0, aplicar os tokens oficiais com clareza técnica e foco em usabilidade/verificação, sem investir prematuramente em polimento cinematográfico (reservado à fase dedicada de experiência 3D Ultra Premium).
+```bash
+npm run dev            # Inicia Next.js local em http://localhost:3000 (Design Lab em /dev/design-system)
+npm run typecheck      # Verifica TypeScript strict em contracts, domain e web
+npm run lint           # Executa ESLint em apps/web
+npm test               # Executa suíte Vitest (regras do Vision + componentes UI)
+npm run build          # Gera build de produção Next.js (Design Lab bloqueado -> 404)
+npm run test:phase0    # Valida testes Python preservados da Fase 0 (pytest)
+```
 
-## 4. Estrutura do Repositório
+## 5. Documentação de Referência
 
-- `docs/fase-0/`: pesquisa técnica, auditoria de dependências/licenças, arquitetura, contrato de dados, benchmarks e relatório final de viabilidade.
-- `poc/vision/`: pipeline Python isolado de visão computacional (detecção, rastreamento, equipes, calibração espacial, exportação do contrato e benchmarks).
-- `poc/viewer/`: visualizador tático 3D isolado em React + TypeScript + Three.js + React Three Fiber + Drei.
-- `data/`: diretório local **ignorado pelo Git** para vídeos de entrada, pesos de modelos e artefatos gerados.
-- `PROGRESS.md`: registro incremental por deltas de progresso verificado.
-
-## 5. Convenção de Commits
-
-Utilizar **Conventional Commits** com descrições em português brasileiro, realizando checkpoints ao final de cada etapa funcional e verificada:
-- `chore: ...`
-- `feat(vision): ...`
-- `feat(viewer): ...`
-- `test(vision): ...`
-- `docs: ...`
+- Produto e roadmap: `docs/PROJECT_OVERVIEW.md`, `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`
+- Arquitetura e Vision: `docs/ARCHITECTURE.md`, `docs/VISION_ARCHITECTURE.md`, `docs/fase-0/RELATORIO-DE-VIABILIDADE.md`
+- Experiência visual: `docs/DESIGN_BLUEPRINT.md`, `docs/DESIGN_SYSTEM.md`, `docs/MOTION_SYSTEM.md`

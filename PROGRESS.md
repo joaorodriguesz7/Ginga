@@ -54,3 +54,23 @@ Registro incremental de progresso por deltas verificados.
   - Consolidado `docs/fase-0/BENCHMARKS.md` diferenciando métricas verificadas vs **não verificadas** (IDF1/HOTA denso em 30–60 s multi-partida).
 - **Etapa 0.8 — Decisão técnica final**:
   - Emitido parecer fundamentado **`CONDITIONAL GO`** em `docs/fase-0/RELATORIO-DE-VIABILIDADE.md`, condicionando o avanço à reancoragem automática periódica da calibração espacial (a cada 1–2 s), validação em 30–60 s contínuos em 3–5 partidas distintas e verificação de IDF1/HOTA denso.
+
+---
+
+## 2026-12-20 — Fase 1: Fundação Arquitetural, Identidade Visual, Design System e Engenharia de Produto
+
+### Concluído
+- **Fundação modular (`npm workspaces`)**:
+  - `apps/web/`: Next.js 15.5 (App Router), React 19, TypeScript strict (`noUncheckedIndexedAccess`), Tailwind CSS v4, Motion, Lucide React, Drizzle ORM opcional (sem credenciais externas em dev) e Vitest.
+  - `packages/contracts/`: contratos Zod + TS preservando `v1.0.0` (Fase 0) e adicionando `v1.1.0` (calibração assistida por momento e simulação independente).
+  - `packages/domain/`: domínio puro independente de framework com as 10 políticas obrigatórias de integridade do GINGA Vision + simulação imutável (12/12 testes Vitest aprovados).
+  - `services/vision-engine/`: fronteira isolada do motor Python local; `poc/` e `docs/fase-0/` integralmente preservados (10/10 `pytest` aprovados).
+- **Identidade visual, Design System & Motion System**:
+  - Logotipo oficial `03 — Tactical Field` vetorizado fielmente (`GingaLogo.tsx`), paleta *Deep Carbon & Telemetry Blue* (contraste WCAG 2.2 AA verificado), tipografia Satoshi (Fontshare CDN + `@theme inline`) + Inter + JetBrains Mono (`next/font`).
+  - Tokens semânticos centralizados (`tokens.css`/`tokens.ts`), `motion.ts` com `prefers-reduced-motion`, 24 componentes fundamentais (com focus trap, ARIA e navegação por setas) e 10 componentes esportivos iniciais (`Pitch2D` proporcional FIFA 105×68 m).
+- **GINGA Design Lab (`/dev/design-system`)**:
+  - Rota restrita a desenvolvimento (`GET /dev/design-system` validado como `HTTP 404` em `next start` de produção) contendo identidade, tokens, 24 primitivos, 10 esportivos e as 3 demonstrações interativas (Competições, Vision com domínio *fail-closed* e Playbook exclusivamente 2D).
+- **Validação e Auditoria**:
+  - `typecheck`, `lint`, `Vitest` (20/20), `pytest` Fase 0 (10/10), `next build`, auditoria responsiva CDP nas 9 larguras (`320`–`1920 px`, `maxOverflowPx: 0`, `consoleErrors: []`) e auditoria/reverificação `sentinel` (`READY` / `APROVADA`). Nota: subagente `aura` indisponível por timeout no executor (entregas assumidas pelo PRIME 2.0).
+- **Documentação consolidada**:
+  - Criados/atualizados `AGENTS.md`, `README.md`, `docs/PROJECT_OVERVIEW.md`, `docs/ARCHITECTURE.md`, `docs/VISION_ARCHITECTURE.md`, `docs/DESIGN_BLUEPRINT.md`, `docs/DESIGN_SYSTEM.md`, `docs/MOTION_SYSTEM.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md` e `docs/PROGRESS.md`.
