@@ -23,7 +23,7 @@ const replaceMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceMock }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams("modelo=brasil-1970"),
 }));
 
 describe("GINGA Playbook — Índice+Detalhe, 12 Passos e Migração v1→v2 (Fase 4.1)", () => {

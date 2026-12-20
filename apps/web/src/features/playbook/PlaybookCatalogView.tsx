@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -66,7 +66,6 @@ function isValidPhase(value: string | null | undefined): value is PlaybookPhase 
  * sem modal, mantendo a prancheta e o botão Reproduzir visíveis em 1440×900.
  */
 export function PlaybookCatalogView() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const initialQuery = searchParams.get("q") ?? "";
@@ -124,13 +123,16 @@ export function PlaybookCatalogView() {
     }
   }, [initialQuery, rawCol, rawPhase, initialSlugParam]);
 
-  // Sincroniza quando o usuário usa Voltar/Avançar do navegador
+  const prevUrlSlugRef = React.useRef(initialSlugParam);
+
+  // Sincroniza apenas quando o parâmetro de URL `modelo` muda externamente (Voltar/Avançar)
   React.useEffect(() => {
-    const urlSlug = searchParams.get("modelo");
-    if (urlSlug && urlSlug !== selectedSlug) {
+    const urlSlug = searchParams.get("modelo") ?? "";
+    if (urlSlug && urlSlug !== prevUrlSlugRef.current) {
+      prevUrlSlugRef.current = urlSlug;
       setSelectedSlug(urlSlug);
     }
-  }, [searchParams, selectedSlug]);
+  }, [searchParams]);
 
   const filteredItems = React.useMemo(
     () => filterPlaybookEnrichedLessons({ query, collection, phase }),
@@ -146,7 +148,7 @@ export function PlaybookCatalogView() {
 
   const activeSlug = activeItem?.lesson.slug ?? "";
 
-  // Persiste filtros + modelo na URL e sessionStorage (nunca grava progresso de estudo!)
+  // Persiste filtros + modelo na URL (instantâneo, sem roundtrip RSC) e sessionStorage
   React.useEffect(() => {
     try {
       window.sessionStorage.setItem(
@@ -167,8 +169,12 @@ export function PlaybookCatalogView() {
     if (phase !== "all") params.set("fase", phase);
     if (activeSlug) params.set("modelo", activeSlug);
     const qs = params.toString();
-    router.replace(qs ? `/playbook?${qs}` : "/playbook", { scroll: false });
-  }, [query, collection, phase, activeSlug, router]);
+    const nextUrl = qs ? `/playbook?${qs}` : "/playbook";
+    prevUrlSlugRef.current = activeSlug;
+    if (typeof window !== "undefined" && window.history?.replaceState) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [query, collection, phase, activeSlug]);
 
   // Controle de foco e Escape no seletor mobile "Filosofias · 30"
   React.useEffect(() => {
