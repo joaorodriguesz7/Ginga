@@ -104,3 +104,13 @@ Registro incremental de progresso por deltas verificados.
 - **Motor 2D e 30 cenas autorais**: `packages/domain/src/playbook/` (`engine.ts`, `sceneBuilder.ts`, `scenes-*.ts`) no plano `105×68 m` com 30 cenas únicas (incluindo 11×11 para `barcelona-guardiola`, `milan-sacchi`, `flamengo-2019` e recortes explícitos como `corinthians-2015`).
 - **Rotas `/playbook` e `/playbook/[slug]`**: busca sem acentos, filtros por coleção/fase, preservação da busca ao voltar, prancheta exclusivamente 2D com relógio único `requestAnimationFrame` sem autoplay, pausa *"O que você faria agora?"* antes da 4ª etapa, risco/contramedida, fontes HTTPS recolhíveis e continuidade `ginga.playbook.progress.v1`.
 - **Validação**: `typecheck`, `lint`, **44/44 Vitest**, `next build` (`38/38` estáticas; `/playbook` `229 kB`, `/playbook/[slug]` `232 kB`, zero 3D/Python) e auditoria Chrome CDP em `390`/`768`/`1440 px` (`invalidSlugStatus: 404`, `maxOverflowPx: 0`, `reducedMotionDetected: true`, `keyboardScrubOk: true`, `consoleErrors: []`).
+
+---
+
+## 2026-12-20 — Fase 4.1: GINGA Playbook Histórico (Índice+Detalhe, 12 Passos / 90 Cenas e Fotos Locais)
+
+### Concluído
+- **Dados e 90 cenas (360 passos)**: `GINGA-Playbook-Plus.json` acoplado por slug + 60 novas cenas autorais (`30 Preparação` + `30 Resposta`) preservando as 30 cenas originais (`Mecanismo`), com contato visual revisado das 60 novas cenas e contratos estritos em `packages/contracts/src/playbook.ts`.
+- **UI e prancheta 2D**: composição persistente de índice (`01–30`) + painel de estudo em `/playbook` (prancheta + `Reproduzir` acima da dobra em `1440×900`, seletor mobile `Filosofias · 30` com foco/`Escape`/retorno), aula em 3 capítulos / 12 passos (`/playbook/[slug]`), migração `ginga.playbook.progress.v1 → v2` preservando `v1` e prancheta 2D azul-marinho com camadas `Linhas`/`Zonas`.
+- **Fotografia histórica local**: **18 fotos** livres verificadas salvas localmente em WebP P&B (`840w`/`480w`, `playbook-photos.json`) e **12 pendentes** com fallback tipográfico do ano (zero hotlink, zero imagem pendente publicada).
+- **Validação**: `typecheck`, `lint`, **44/44 Vitest**, `next build` (`38/38` estáticas) e Chrome CDP (`390`/`768`/`1440×900 px`: `aboveFoldOk: true`, `playBottom: 881`, `invalidSlugStatus: 404`, `layerToggleOk: true`, `photoFallbackOk: true`, `mobileDrawerFocusOk: true`, `reducedMotionDetected: true`, `maxOverflowPx: 0`, `consoleErrors: []`).
