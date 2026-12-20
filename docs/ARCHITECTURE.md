@@ -9,7 +9,8 @@ A estrutura usa **npm workspaces** nativo com separação estrita entre interfac
 ```mermaid
 flowchart TB
     subgraph Web["apps/web (Next.js App Router + React 19 + TS Strict)"]
-        AppRoutes["App Router (/, /dev/design-system)"]
+        AppRoutes["App Router (/, /competicoes, /vision, /playbook, /dev/design-system)"]
+        Shell["src/components/shell (AppHeader, MobileBottomNav, RouteTransition, Continuity)"]
         DS["src/design-system (Tokens, Motion, Primitivos, Esportivos)"]
         Features["src/features (fronteiras isoladas por pilar)"]
         DB["src/lib/db (Drizzle ORM / Postgres opcional)"]
@@ -43,7 +44,8 @@ Ginga/
 ├── .env.example                    # Variáveis mínimas (todas opcionais em dev)
 ├── apps/
 │   └── web/                        # Aplicação web principal (Next.js App Router)
-│       ├── src/app/                # Rotas (entrada Fase 1 + /dev/design-system apenas dev)
+│       ├── src/app/                # Rotas públicas (/, /competicoes, /vision, /playbook), 404/error/loading, icon.svg, middleware.ts e /dev/design-system (dev)
+│       ├── src/components/shell/   # Navegação global desktop/tablet/mobile, transição de rota e continuidade local
 │       ├── src/design-system/      # Tokens, Motion System, Marca SVG, 24 primitivos + 10 esportivos
 │       ├── src/features/           # Módulos por contexto (sem acoplamento cruzado entre pilares)
 │       ├── src/lib/                # Utilitários transversais, validação de env e camada Drizzle opcional

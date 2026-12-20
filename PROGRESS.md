@@ -74,3 +74,13 @@ Registro incremental de progresso por deltas verificados.
   - `typecheck`, `lint`, `Vitest` (20/20), `pytest` Fase 0 (10/10), `next build`, auditoria responsiva CDP nas 9 larguras (`320`–`1920 px`, `maxOverflowPx: 0`, `consoleErrors: []`) e auditoria/reverificação `sentinel` (`READY` / `APROVADA`). Nota: subagente `aura` indisponível por timeout no executor (entregas assumidas pelo PRIME 2.0).
 - **Documentação consolidada**:
   - Criados/atualizados `AGENTS.md`, `README.md`, `docs/PROJECT_OVERVIEW.md`, `docs/ARCHITECTURE.md`, `docs/VISION_ARCHITECTURE.md`, `docs/DESIGN_BLUEPRINT.md`, `docs/DESIGN_SYSTEM.md`, `docs/MOTION_SYSTEM.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md` e `docs/PROGRESS.md`.
+
+---
+
+## 2026-12-20 — Fase 2: Interface Principal, Navegação, Experiência Global e Direção Artística
+
+### Concluído
+- **Shell global e rotas**: `AppHeader` (desktop/tablet), `MobileBottomNav` (mobile com 4 destinos e *safe areas*), `RouteTransition`, `Skip link`, favicon `icon.svg`, metadados Open Graph, `not-found.tsx`, `error.tsx`, `loading.tsx` e `middleware.ts` (`HTTP 404` real para `/dev/*` em produção).
+- **Página inicial (`/`)**: hero editorial assimétrico com `TacticalHero` (SVG 2.5D leve, sequência tática ilustrativa em 6 tempos, pausa acessível e suspensão fora da tela), `PillarsShowcase` assimétrico (`7 + 5` + panorâmico `12`) e continuidade local segura (`src/lib/continuity.ts`, oculta quando vazia).
+- **Páginas de entrada**: `/competicoes` (mobile-first, seletor `5+1`/`6+1` + reservas 15/16/17), `/vision` (3 modos oficiais com `@ginga/domain` em demonstração sintética *fail-closed*) e `/playbook` (prancheta exclusivamente 2D animada e controlável).
+- **Validação**: `typecheck`, `lint`, **27/27 Vitest**, **10/10 `pytest` Fase 0**, `next build` (176–195 kB First Load JS, zero Three.js/Python) e auditoria visual CDP nas 4 rotas × 9 larguras (`maxOverflowGlobalPx: 0`, `consoleErrors: []`, `devLabStatus: 404`).

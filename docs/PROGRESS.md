@@ -39,3 +39,23 @@ Registro incremental por deltas verificados. O histórico completo da Fase 0 per
 - **Execução dos agentes**:
   - `sentinel` executou auditoria completa e reverificação final, emitindo parecer **`READY` (`APROVADA`)** após correção dos bloqueios e alertas de borda/acessibilidade.
   - `aura` ficou indisponível por timeout de rede no executor; suas entregas de Design System, Motion e Design Lab foram assumidas diretamente pelo PRIME 2.0.
+
+---
+
+## Fase 2 — Interface Principal, Navegação, Experiência Global e Direção Artística (Concluída)
+
+### Entregas Verificadas
+- **Shell global e navegação responsiva**:
+  - `AppHeader` (desktop/tablet com *Liquid Glass* seletivo e indicador compartilhado `layoutId`), `MobileBottomNav` (barra inferior flutuante com 4 destinos e *safe areas*), `Skip link`, `RouteTransition` não-bloqueante e `middleware.ts` garantindo `HTTP 404` real em `/dev/*` em produção.
+  - Metadados por rota + favicon SVG oficial (`03 — Tactical Field` em `icon.svg`) + páginas globais `not-found.tsx`, `error.tsx` e `loading.tsx`.
+- **Página inicial (`/`)**:
+  - Hero assimétrico editorial com `TacticalHero` (SVG leve, perspectiva 2.5D, sequência tática ilustrativa em 6 tempos, pausa acessível, suspensão por `IntersectionObserver` + `visibilitychange` e fallback estático em `prefers-reduced-motion`).
+  - `PillarsShowcase` com composição assimétrica (`7 + 5` + faixa panorâmica `12` para Vision) e microinterações próprias por pilar.
+  - `RecentActivitySection` + `src/lib/continuity.ts` (Zod + `localStorage` pós-hidratação, oculta quando vazia, bloqueio de URLs `blob:`).
+- **Entradas dos três pilares**:
+  - `/competicoes`: mobile-first com alternância funcional `5+1` / `6+1`, atualização de capacidades/reservas (15/16/17 atletas) e salvamento local de preferência.
+  - `/vision`: 3 modos oficiais (`01 · Vídeo`, `02 · Campo 3D`, `03 · Simulação`) com demonstração sintética ligada às políticas reais de `@ginga/domain` (*fail-closed* e resiliência offline).
+  - `/playbook`: prancheta exclusivamente 2D com reprodução, pausa, reinício, velocidade e eixos da futura biblioteca de 20 filosofias.
+- **Validação e auditoria visual**:
+  - `npm run typecheck`, `npm run lint`, **27/27 Vitest**, **10/10 `pytest` Fase 0**, `npm run build` (bundles entre `176 kB` e `195 kB` First Load JS, sem Three.js/Python).
+  - Auditoria visual real em Chrome CDP nas 4 rotas × 9 larguras (`320`–`1920 px`) com 2 passagens de refinamento: `maxOverflowGlobalPx: 0`, `consoleErrors: []`, `devLabStatus: 404`, `notFoundStatus: 404`.

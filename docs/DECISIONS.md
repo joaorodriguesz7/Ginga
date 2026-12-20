@@ -27,5 +27,10 @@
 
 ## ADR-06 — Rota `/dev/design-system` Bloqueada em Produção
 - **Contexto**: o GINGA Design Lab é uma ferramenta interna de validação visual do Design System durante o desenvolvimento.
-- **Decisão**: bloquear explicitamente a rota com `notFound()` quando `NODE_ENV === "production"` (`isDesignLabEnabled()`) e mantê-la fora de qualquer navegação pública.
-- **Consequência**: validável em `next dev` e inacessível (HTTP 404) em builds de produção.
+- **Decisão**: bloquear explicitamente a rota com `middleware.ts` na borda (retornando `HTTP 404` real para `/dev/*` em `NODE_ENV === "production"`) em conjunto com `notFound()` na página e mantê-la fora da navegação pública.
+- **Consequência**: validável em `next dev` e garantidamente inacessível (`HTTP 404` real, sem streaming 200) em builds de produção.
+
+## ADR-07 — `TacticalHero` em SVG Leve + Perspectiva CSS (Sem WebGL no Boot) e Continuidade Local Opt-In
+- **Contexto**: a página inicial precisava entregar presença esportiva imediata e animações táticas coordenadas sem penalizar o bundle inicial nem os 8 GiB de RAM do Apple M1.
+- **Decisão**: construir `TacticalHero` em SVG leve com projeção 2.5D CSS, suspensão automática via `IntersectionObserver` + `visibilitychange`, pausa acessível e quadro estático em `prefers-reduced-motion`. Para continuidade entre sessões, usar `localStorage` validado via Zod (`src/lib/continuity.ts`), ocultando a seção quando vazia e bloqueando URLs `blob:`/`data:`.
+- **Consequência**: `/` compila como rota estática enxuta (`11,3 kB`, zero Three.js), 0 erros de hidratação e nenhum dado fictício apresentado como histórico real.
