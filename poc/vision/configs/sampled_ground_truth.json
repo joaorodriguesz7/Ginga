@@ -1,0 +1,84 @@
+{
+  "description": "Amostragem manual de ground truth verificada visualmente sobre keyframes 1920x1080 reais de Cruzeiro x Palmeiras (Brasileirão 2026).",
+  "team_semantics": {
+    "team_a": "Cruzeiro (camisa azul)",
+    "team_b": "Palmeiras (camisa branca / calção verde)",
+    "referee": "Árbitro principal (uniforme preto)",
+    "goalkeeper": "Goleiro do Palmeiras (uniforme vermelho)"
+  },
+  "clips": {
+    "clip01": {
+      "frames": {
+        "0": [
+          { "gt_id": "cru_left_edge", "point_px": [30, 325], "team": "team_a" },
+          { "gt_id": "pal_17", "point_px": [445, 425], "team": "team_b" },
+          { "gt_id": "ref_main", "point_px": [780, 440], "team": "referee" },
+          { "gt_id": "pal_8", "point_px": [865, 535], "team": "team_b" },
+          { "gt_id": "cru_10", "point_px": [895, 395], "team": "team_a" },
+          { "gt_id": "cru_29", "point_px": [980, 535], "team": "team_a" },
+          { "gt_id": "pal_15", "point_px": [1040, 345], "team": "team_b" },
+          { "gt_id": "cru_mid_top", "point_px": [1090, 370], "team": "team_a" },
+          { "gt_id": "pal_far_top", "point_px": [1115, 290], "team": "team_b" },
+          { "gt_id": "pal_right_top", "point_px": [1438, 345], "team": "team_b" },
+          { "gt_id": "cru_right_top", "point_px": [1465, 320], "team": "team_a" },
+          { "gt_id": "cru_right_mid", "point_px": [1570, 390], "team": "team_a" },
+          { "gt_id": "cru_27", "point_px": [1640, 665], "team": "team_a" },
+          { "gt_id": "pal_12", "point_px": [1385, 955], "team": "team_b" }
+        ],
+        "210": [
+          { "gt_id": "cru_19", "point_px": [480, 530], "team": "team_a" },
+          { "gt_id": "pal_box_1", "point_px": [575, 445], "team": "team_b" },
+          { "gt_id": "pal_box_2", "point_px": [610, 505], "team": "team_b" },
+          { "gt_id": "pal_12", "point_px": [630, 620], "team": "team_b" },
+          { "gt_id": "pal_top_left", "point_px": [745, 390], "team": "team_b" },
+          { "gt_id": "cru_box_top", "point_px": [810, 410], "team": "team_a" },
+          { "gt_id": "cru_27", "point_px": [1055, 675], "team": "team_a" },
+          { "gt_id": "cru_carrier", "point_px": [1125, 515], "team": "team_a" },
+          { "gt_id": "cru_far_top", "point_px": [1190, 330], "team": "team_a" },
+          { "gt_id": "ref_main", "point_px": [1240, 455], "team": "referee" },
+          { "gt_id": "pal_far_top", "point_px": [1285, 345], "team": "team_b" },
+          { "gt_id": "pal_mid_1", "point_px": [1370, 465], "team": "team_b" },
+          { "gt_id": "pal_mid_2", "point_px": [1465, 425], "team": "team_b" },
+          { "gt_id": "pal_8", "point_px": [1475, 510], "team": "team_b" },
+          { "gt_id": "cru_10", "point_px": [1655, 440], "team": "team_a" }
+        ],
+        "270": [
+          { "gt_id": "pal_gk", "point_px": [638, 480], "team": "goalkeeper" },
+          { "gt_id": "cru_19", "point_px": [808, 535], "team": "team_a" },
+          { "gt_id": "pal_12", "point_px": [930, 540], "team": "team_b" },
+          { "gt_id": "pal_box_1", "point_px": [1048, 515], "team": "team_b" },
+          { "gt_id": "cru_box_top", "point_px": [1065, 460], "team": "team_a" },
+          { "gt_id": "pal_top_left", "point_px": [1052, 415], "team": "team_b" },
+          { "gt_id": "cru_27", "point_px": [1230, 655], "team": "team_a" },
+          { "gt_id": "pal_box_2", "point_px": [1390, 565], "team": "team_b" },
+          { "gt_id": "cru_carrier", "point_px": [1408, 520], "team": "team_a" },
+          { "gt_id": "pal_mid_1", "point_px": [1665, 510], "team": "team_b" },
+          { "gt_id": "pal_far_top", "point_px": [1725, 390], "team": "team_b" },
+          { "gt_id": "ref_main", "point_px": [1780, 485], "team": "referee" },
+          { "gt_id": "pal_8", "point_px": [1812, 560], "team": "team_b" },
+          { "gt_id": "cru_far_top", "point_px": [1825, 385], "team": "team_a" }
+        ]
+      }
+    },
+    "clip02": {
+      "frames": {
+        "115": [
+          { "gt_id": "pal_gk", "point_px": [570, 490], "team": "goalkeeper" },
+          { "gt_id": "cru_p2_1", "point_px": [598, 585], "team": "team_a" },
+          { "gt_id": "pal_p2_1", "point_px": [642, 560], "team": "team_b" },
+          { "gt_id": "pal_p2_12", "point_px": [768, 605], "team": "team_b" },
+          { "gt_id": "pal_p2_2", "point_px": [1005, 535], "team": "team_b" },
+          { "gt_id": "cru_p2_2", "point_px": [1115, 515], "team": "team_a" },
+          { "gt_id": "pal_p2_3", "point_px": [1135, 485], "team": "team_b" },
+          { "gt_id": "pal_p2_4", "point_px": [1202, 560], "team": "team_b" },
+          { "gt_id": "pal_p2_5", "point_px": [1225, 675], "team": "team_b" },
+          { "gt_id": "cru_p2_3", "point_px": [1368, 475], "team": "team_a" },
+          { "gt_id": "cru_p2_4", "point_px": [1445, 610], "team": "team_a" },
+          { "gt_id": "pal_p2_6", "point_px": [1602, 625], "team": "team_b" },
+          { "gt_id": "ref_main", "point_px": [1668, 600], "team": "referee" },
+          { "gt_id": "pal_p2_7", "point_px": [1785, 445], "team": "team_b" }
+        ]
+      }
+    }
+  }
+}

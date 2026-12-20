@@ -76,3 +76,17 @@ def test_scene_cut_invalidates_dynamic_calibration() -> None:
     assert s1.status == "unavailable"
     assert s1.scene_cut_detected is True
     assert s1.homography_img_to_pitch is None
+
+
+def test_real_calibration_configs_meet_submeter_reprojection() -> None:
+    from pathlib import Path
+    from ginga_vision.calibration import load_calibration_anchors
+
+    cfg_dir = Path(__file__).resolve().parents[1] / "configs"
+    for cfg_name in ("clip01_calibration.json", "clip02_calibration.json"):
+        anchors = load_calibration_anchors(cfg_dir / cfg_name)
+        assert len(anchors) >= 2
+        for anc in anchors:
+            _, metrics = compute_manual_homography(anc)
+            assert metrics["reproj_error_m_median"] < 0.35, f"{cfg_name} f={anc.frame_index}: {metrics}"
+
