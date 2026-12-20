@@ -1,0 +1,1886 @@
+"use client";
+
+import * as React from "react";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  BookmarkPlus,
+  Box,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  Cpu,
+  Eclipse,
+  Eye,
+  EyeOff,
+  Film,
+  FlaskConical,
+  FolderOpen,
+  Hexagon,
+  Lock,
+  Maximize2,
+  MousePointer2,
+  PanelRightClose,
+  PanelRightOpen,
+  Pause,
+  Pentagon,
+  Play,
+  Redo2,
+  Route,
+  Save,
+  Snowflake,
+  Sparkles,
+  SquareDashed,
+  Trash2,
+  Type,
+  Undo2,
+  Upload,
+  UserPlus,
+} from "lucide-react";
+import type {
+  AssistedDetection2D,
+  BBoxPx,
+  ClipFingerprint,
+  Detection2DCorrectionAudit,
+  EngineCapabilitiesReport,
+  FrameTimingPrecision,
+  TeamId,
+  VideoAnnotation,
+  VisionClipSession,
+  VisionMomentRecord,
+} from "@ginga/contracts";
+import {
+  createUndoStack,
+  fingerprintsMatch,
+  isAnnotationVisibleAtTime,
+  pushUndoState,
+  redoStackStep,
+  resolveVisionEditorCapabilities,
+  sanitizeClipDisplayName,
+  undoStackStep,
+  validateLocalVideoMetadata,
+  type UndoStack,
+} from "@ginga/domain";
+import { Badge, Button, Surface, useToast } from "@/design-system";
+import { computeLocalClipFingerprint } from "@/lib/vision/clipFingerprint";
+import {
+  getFrameStepSeconds,
+  probeMp4FrameTiming,
+  resolveConfirmedFrameIndex,
+  type Mp4TimingProbeResult,
+} from "@/lib/vision/mp4Timing";
+import {
+  deleteVisionSession,
+  findVisionSessionByFingerprint,
+  getVisionStorageStatus,
+  listVisionSessions,
+  saveVisionSession,
+  type VisionStorageStatus,
+} from "@/lib/vision/visionRepository";
+import {
+  VideoAnnotationCanvas,
+  type VisionEditorTool,
+} from "./VideoAnnotationCanvas";
+
+type VisionMode = "video" | "field3d" | "simulation";
+type PlaybackRate = 0.25 | 0.5 | 1;
+type SidePanelTab = "moments" | "assist";
+
+export interface LoadedLocalClip {
+  clipId: string;
+  file: File;
+  displayName: string;
+  objectUrl: string;
+  durationMs: number;
+  width: number;
+  height: number;
+  fingerprint: ClipFingerprint;
+  timingProbe: Mp4TimingProbeResult;
+  advisories: string[];
+}
+
+export interface VisionAssistanceRenderContext {
+  clip: LoadedLocalClip;
+  getVideoElement: () => HTMLVideoElement | null;
+  currentTimeMs: number;
+  confirmedFrameIndex: number | null;
+  timingPrecision: FrameTimingPrecision;
+  activeCameraShotId: string;
+  activeMomentId: string;
+  assistedRaw: readonly AssistedDetection2D[];
+  assistedReviewed: readonly AssistedDetection2D[];
+  correctionHistory2d: readonly Detection2DCorrectionAudit[];
+  selectedDetectionId: string | null;
+  showAssistedLayer: boolean;
+  onToggleAssistedLayer: () => void;
+  onSelectDetection: (id: string | null) => void;
+  onStartManualBoxTool: () => void;
+  onApplyMomentDetections: (payload: {
+    jobId: string;
+    raw: AssistedDetection2D[];
+    reviewed: AssistedDetection2D[];
+    cameraShotId: string;
+  }) => void;
+  onUpdateReviewedDetections: (
+    nextReviewed: AssistedDetection2D[],
+    nextHistory: Detection2DCorrectionAudit[]
+  ) => void;
+  onCameraShotDetected: (newShotId: string) => void;
+  onSeekMs: (targetMs: number) => void;
+  onEngineReportChange: (report: EngineCapabilitiesReport | null) => void;
+}
+
+export interface VisionWorkspaceProps {
+  /** Renderizador opcional do Bloco B (Assistência local Python) */
+  renderAssistancePanel?: (ctx: VisionAssistanceRenderContext) => React.ReactNode;
+}
+
+const TOOL_ITEMS: Array<{
+  id: VisionEditorTool;
+  label: string;
+  shortLabel: string;
+  icon: React.ReactNode;
+}> = [
+  { id: "select", label: "Selecionar e mover", shortLabel: "Selecionar", icon: <MousePointer2 className="h-4 w-4" /> },
+  { id: "player_marker", label: "Marcar jogador", shortLabel: "Jogador", icon: <UserPlus className="h-4 w-4" /> },
+  { id: "spotlight", label: "Foco luminoso", shortLabel: "Foco", icon: <Sparkles className="h-4 w-4" /> },
+  { id: "circle", label: "Círculo tático", shortLabel: "Círculo", icon: <Circle className="h-4 w-4" /> },
+  { id: "arrow", label: "Seta de movimento", shortLabel: "Seta", icon: <ArrowUpRight className="h-4 w-4" /> },
+  { id: "pass_line", label: "Linha de passe", shortLabel: "Passe", icon: <Route className="h-4 w-4" /> },
+  { id: "compactness_polygon", label: "Polígono de compactação", shortLabel: "Polígono", icon: <Pentagon className="h-4 w-4" /> },
+  { id: "free_zone", label: "Zona livre", shortLabel: "Zona", icon: <SquareDashed className="h-4 w-4" /> },
+  { id: "manual_trail", label: "Rastro manual", shortLabel: "Rastro", icon: <Hexagon className="h-4 w-4" /> },
+  { id: "selective_dimming", label: "Escurecimento seletivo", shortLabel: "Escurecer", icon: <Eclipse className="h-4 w-4" /> },
+  { id: "text", label: "Texto tático", shortLabel: "Texto", icon: <Type className="h-4 w-4" /> },
+];
+
+const COLOR_SWATCHES = [
+  { hex: "#2F6BFF", label: "Azul telemetria" },
+  { hex: "#00D1FF", label: "Ciano tático" },
+  { hex: "#F59E0B", label: "Âmbar destaque" },
+  { hex: "#10B981", label: "Verde espaço" },
+  { hex: "#EF4444", label: "Vermelho alerta" },
+  { hex: "#F8FAFC", label: "Branco alto contraste" },
+];
+
+function formatTimecode(ms: number): string {
+  const safe = Math.max(0, ms);
+  const totalSec = Math.floor(safe / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  const tenths = Math.floor((safe % 1000) / 100);
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
+}
+
+function makeClientId(prefix: string): string {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+/**
+ * Decodifica metadados reais do vídeo local via `<video>` temporário fora da tela,
+ * rejeitando arquivos corrompidos ou inválidos antes de substituir o clipe atual.
+ */
+function probeVideoElementMetadata(
+  objectUrl: string
+): Promise<{ durationS: number; width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("video");
+    el.preload = "metadata";
+    el.muted = true;
+    const cleanup = () => {
+      el.removeAttribute("src");
+      el.load();
+    };
+    const timer = window.setTimeout(() => {
+      cleanup();
+      reject(
+        new Error(
+          "Tempo esgotado ao decodificar os metadados do vídeo. Verifique se o codec é compatível (MP4 H.264)."
+        )
+      );
+    }, 10000);
+
+    el.onloadedmetadata = () => {
+      window.clearTimeout(timer);
+      const durationS = el.duration;
+      const width = el.videoWidth;
+      const height = el.videoHeight;
+      cleanup();
+      resolve({ durationS, width, height });
+    };
+    el.onerror = () => {
+      window.clearTimeout(timer);
+      cleanup();
+      reject(
+        new Error(
+          "Não foi possível decodificar o arquivo de vídeo. Priorize MP4 (H.264) válido."
+        )
+      );
+    };
+    el.src = objectUrl;
+  });
+}
+
+export function VisionWorkspace({
+  renderAssistancePanel,
+}: VisionWorkspaceProps) {
+  const { pushToast } = useToast();
+
+  const [mode, setMode] = React.useState<VisionMode>("video");
+  const [savedSessions, setSavedSessions] = React.useState<VisionClipSession[]>(
+    []
+  );
+  const [storageStatus, setStorageStatus] = React.useState<VisionStorageStatus>({
+    mode: "indexeddb",
+    warning: null,
+  });
+
+  // Estado do clipe local carregado (File + Object URL temporária)
+  const [clip, setClip] = React.useState<LoadedLocalClip | null>(null);
+  const [loadingClip, setLoadingClip] = React.useState(false);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [reopenTargetSession, setReopenTargetSession] =
+    React.useState<VisionClipSession | null>(null);
+  const [dragActive, setDragActive] = React.useState(false);
+
+  // Reprodução e tempo sincronizado
+  const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const stageContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const clipLoadTokenRef = React.useRef(0);
+  const objectUrlRef = React.useRef<string | null>(null);
+
+  const [isPlaying, setIsPlaying] = React.useState(false);
+  const [playbackRate, setPlaybackRate] = React.useState<PlaybackRate>(1);
+  const [currentTimeMs, setCurrentTimeMs] = React.useState(0);
+  const [timingPrecision, setTimingPrecision] =
+    React.useState<FrameTimingPrecision>("approximate");
+  const [isFrozen, setIsFrozen] = React.useState(false);
+  const [activeCameraShotId, setActiveCameraShotId] = React.useState("shot_01");
+
+  // Ferramentas e camada de desenho com Undo/Redo
+  const [activeTool, setActiveTool] = React.useState<VisionEditorTool>("select");
+  const [activeColor, setActiveColor] = React.useState("#2F6BFF");
+  const [activeStrokeWidth, setActiveStrokeWidth] = React.useState(3);
+  const [activeTeamId, setActiveTeamId] = React.useState<TeamId>("team_a");
+  const [showAnnotations, setShowAnnotations] = React.useState(true);
+  const [undoStack, setUndoStack] = React.useState<UndoStack<VideoAnnotation[]>>(
+    () => createUndoStack<VideoAnnotation[]>([])
+  );
+  const [selectedAnnotationId, setSelectedAnnotationId] = React.useState<
+    string | null
+  >(null);
+
+  // Momentos salvos e estado de alterações não salvas
+  const [moments, setMoments] = React.useState<VisionMomentRecord[]>([]);
+  const [activeMomentId, setActiveMomentId] = React.useState<string | null>(
+    null
+  );
+  const [momentTitle, setMomentTitle] = React.useState("");
+  const [momentNote, setMomentNote] = React.useState("");
+  const [hasUnsavedDraft, setHasUnsavedDraft] = React.useState(false);
+  const [pendingSwapFile, setPendingSwapFile] = React.useState<File | null>(null);
+
+  // Camada assistida (Bloco B) por momento atual
+  const [engineReport, setEngineReport] =
+    React.useState<EngineCapabilitiesReport | null>(null);
+  const [assistedJobId, setAssistedJobId] = React.useState<string | null>(null);
+  const [assistedRaw, setAssistedRaw] = React.useState<AssistedDetection2D[]>([]);
+  const [assistedReviewed, setAssistedReviewed] = React.useState<
+    AssistedDetection2D[]
+  >([]);
+  const [correctionHistory2d, setCorrectionHistory2d] = React.useState<
+    Detection2DCorrectionAudit[]
+  >([]);
+  const [selectedDetectionId, setSelectedDetectionId] = React.useState<
+    string | null
+  >(null);
+  const [showAssistedLayer, setShowAssistedLayer] = React.useState(true);
+
+  // Painel lateral recolhível
+  const [panelOpen, setPanelOpen] = React.useState(true);
+  const [sideTab, setSideTab] = React.useState<SidePanelTab>("moments");
+
+  const editorCaps = React.useMemo(
+    () =>
+      resolveVisionEditorCapabilities(
+        engineReport ? engineReport.status : "offline",
+        engineReport
+          ? {
+              detectMoment: engineReport.capabilities.detect_moment,
+              trackSegment: engineReport.capabilities.track_segment,
+              teamClassification: engineReport.capabilities.team_classification,
+              assistedCalibrationSuggestion: false,
+              reason: engineReport.degraded_reason,
+            }
+          : {
+              detectMoment: false,
+              trackSegment: false,
+              teamClassification: false,
+              assistedCalibrationSuggestion: false,
+              reason:
+                "Motor Python local desconectado. Todo o editor manual de vídeo, congelamento, desenhos e momentos segue 100% operacional.",
+            }
+      ),
+    [engineReport]
+  );
+
+  // Carrega sessões salvas do IndexedDB na montagem
+  React.useEffect(() => {
+    let active = true;
+    void listVisionSessions().then((items) => {
+      if (!active) return;
+      setSavedSessions(items);
+      setStorageStatus(getVisionStorageStatus());
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Libera Object URL ao desmontar
+  React.useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        if (typeof URL.revokeObjectURL === "function") {
+          URL.revokeObjectURL(objectUrlRef.current);
+        }
+        objectUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  // Sincronização precisa de tempo com requestVideoFrameCallback quando disponível
+  React.useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !clip) return;
+
+    let cancelled = false;
+    let rvfcHandle: number | null = null;
+
+    type VideoWithRvfc = HTMLVideoElement & {
+      requestVideoFrameCallback?: (
+        cb: (now: number, meta: { mediaTime: number }) => void
+      ) => number;
+      cancelVideoFrameCallback?: (handle: number) => void;
+    };
+    const v = video as VideoWithRvfc;
+
+    const scheduleRvfc = () => {
+      if (cancelled || typeof v.requestVideoFrameCallback !== "function") return;
+      rvfcHandle = v.requestVideoFrameCallback((_now, meta) => {
+        if (cancelled) return;
+        setCurrentTimeMs(Math.round(meta.mediaTime * 1000));
+        if (clip.timingProbe.isConstantFrameRate) {
+          setTimingPrecision("mp4_index");
+        } else {
+          setTimingPrecision("exact_rvfc");
+        }
+        scheduleRvfc();
+      });
+    };
+
+    const onTimeUpdate = () => {
+      if (cancelled) return;
+      setCurrentTimeMs(Math.round(video.currentTime * 1000));
+    };
+    const onSeeked = () => {
+      if (cancelled) return;
+      setCurrentTimeMs(Math.round(video.currentTime * 1000));
+    };
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+    const onEnded = () => setIsPlaying(false);
+
+    video.addEventListener("timeupdate", onTimeUpdate);
+    video.addEventListener("seeked", onSeeked);
+    video.addEventListener("play", onPlay);
+    video.addEventListener("pause", onPause);
+    video.addEventListener("ended", onEnded);
+    scheduleRvfc();
+
+    return () => {
+      cancelled = true;
+      if (rvfcHandle !== null && typeof v.cancelVideoFrameCallback === "function") {
+        v.cancelVideoFrameCallback(rvfcHandle);
+      }
+      video.removeEventListener("timeupdate", onTimeUpdate);
+      video.removeEventListener("seeked", onSeeked);
+      video.removeEventListener("play", onPlay);
+      video.removeEventListener("pause", onPause);
+      video.removeEventListener("ended", onEnded);
+    };
+  }, [clip]);
+
+  const annotations = undoStack.present;
+
+  const commitAnnotations = React.useCallback((next: VideoAnnotation[]) => {
+    setUndoStack((prev) => pushUndoState(prev, next));
+    setHasUnsavedDraft(true);
+  }, []);
+
+  const handleUndo = React.useCallback(() => {
+    setUndoStack((prev) => undoStackStep(prev));
+    setHasUnsavedDraft(true);
+  }, []);
+
+  const handleRedo = React.useCallback(() => {
+    setUndoStack((prev) => redoStackStep(prev));
+    setHasUnsavedDraft(true);
+  }, []);
+
+  // Atalhos globais de teclado (ignorados durante digitação em inputs/textareas!)
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      } else if (
+        (e.key === "Delete" || e.key === "Backspace") &&
+        selectedAnnotationId
+      ) {
+        e.preventDefault();
+        commitAnnotations(
+          annotations.filter((a) => a.id !== selectedAnnotationId)
+        );
+        setSelectedAnnotationId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [annotations, commitAnnotations, handleRedo, handleUndo, selectedAnnotationId]);
+
+  const loadLocalFile = React.useCallback(
+    async (file: File, expectedSession: VisionClipSession | null = null) => {
+      const token = ++clipLoadTokenRef.current;
+      setLoadingClip(true);
+      setLoadError(null);
+      setPendingSwapFile(null);
+
+      const nextUrl = URL.createObjectURL(file);
+      try {
+        const [meta, timingProbe] = await Promise.all([
+          probeVideoElementMetadata(nextUrl),
+          probeMp4FrameTiming(file),
+        ]);
+
+        // Ignora eventos atrasados se o usuário já iniciou outro carregamento
+        if (token !== clipLoadTokenRef.current) {
+          URL.revokeObjectURL(nextUrl);
+          return;
+        }
+
+        const validation = validateLocalVideoMetadata({
+          sizeBytes: file.size,
+          durationS: meta.durationS,
+          width: meta.width,
+          height: meta.height,
+          mimeType: file.type,
+        });
+
+        if (!validation.valid) {
+          URL.revokeObjectURL(nextUrl);
+          setLoadError(validation.error);
+          setLoadingClip(false);
+          return;
+        }
+
+        const durationMs = Math.round(meta.durationS * 1000);
+        const fingerprint = await computeLocalClipFingerprint({
+          file,
+          durationMs,
+          width: meta.width,
+          height: meta.height,
+        });
+
+        if (token !== clipLoadTokenRef.current) {
+          URL.revokeObjectURL(nextUrl);
+          return;
+        }
+
+        // Se o usuário clicou em uma análise salva para reabrir, exige correspondência exata do conteúdo!
+        if (expectedSession && !fingerprintsMatch(expectedSession.fingerprint, fingerprint)) {
+          URL.revokeObjectURL(nextUrl);
+          setLoadError(
+            `O arquivo selecionado (${sanitizeClipDisplayName(file.name)}) não corresponde à impressão digital da análise salva "${expectedSession.display_name}". Selecione o mesmo vídeo original.`
+          );
+          setLoadingClip(false);
+          return;
+        }
+
+        const matchedSession =
+          expectedSession ?? (await findVisionSessionByFingerprint(fingerprint));
+
+        if (token !== clipLoadTokenRef.current) {
+          URL.revokeObjectURL(nextUrl);
+          return;
+        }
+
+        // Libera URL anterior com segurança após validar o novo clipe
+        if (objectUrlRef.current) {
+          URL.revokeObjectURL(objectUrlRef.current);
+        }
+        objectUrlRef.current = nextUrl;
+
+        const clipId = matchedSession?.clip_id ?? makeClientId("clip");
+        const loaded: LoadedLocalClip = {
+          clipId,
+          file,
+          displayName: sanitizeClipDisplayName(file.name),
+          objectUrl: nextUrl,
+          durationMs,
+          width: meta.width,
+          height: meta.height,
+          fingerprint,
+          timingProbe,
+          advisories: validation.advisories,
+        };
+
+        setClip(loaded);
+        setReopenTargetSession(null);
+        setCurrentTimeMs(0);
+        setTimingPrecision(timingProbe.precision);
+        setIsPlaying(false);
+        setPlaybackRate(1);
+        setIsFrozen(false);
+        setActiveCameraShotId("shot_01");
+        setMoments(matchedSession?.moments ?? []);
+        setActiveMomentId(null);
+        setMomentTitle("");
+        setMomentNote("");
+        setUndoStack(createUndoStack<VideoAnnotation[]>([]));
+        setSelectedAnnotationId(null);
+        setHasUnsavedDraft(false);
+        setAssistedJobId(null);
+        setAssistedRaw([]);
+        setAssistedReviewed([]);
+        setCorrectionHistory2d([]);
+        setSelectedDetectionId(null);
+        setLoadingClip(false);
+
+        if (matchedSession) {
+          pushToast({
+            title: "Análise local restaurada",
+            description: `${matchedSession.moments.length} ${
+              matchedSession.moments.length === 1
+                ? "momento associado"
+                : "momentos associados"
+            } ao clipe após verificação de conteúdo.`,
+            tone: "success",
+          });
+        }
+      } catch (err) {
+        URL.revokeObjectURL(nextUrl);
+        if (token !== clipLoadTokenRef.current) return;
+        setLoadError(
+          err instanceof Error
+            ? err.message
+            : "Falha ao abrir o vídeo selecionado."
+        );
+        setLoadingClip(false);
+      }
+    },
+    [pushToast]
+  );
+
+  const requestOpenFile = (file: File) => {
+    if (clip && hasUnsavedDraft) {
+      setPendingSwapFile(file);
+      return;
+    }
+    void loadLocalFile(file, reopenTargetSession);
+  };
+
+  const handleTogglePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      setIsFrozen(false);
+      void video.play().catch(() => {
+        setIsPlaying(false);
+      });
+    } else {
+      video.pause();
+    }
+  };
+
+  const handleChangeSpeed = (rate: PlaybackRate) => {
+    setPlaybackRate(rate);
+    if (videoRef.current) {
+      videoRef.current.playbackRate = rate;
+    }
+  };
+
+  const handleStepFrame = (delta: -1 | 1) => {
+    const video = videoRef.current;
+    if (!video || !clip) return;
+    video.pause();
+    const stepS = getFrameStepSeconds(clip.timingProbe);
+    const nextSec = Math.max(
+      0,
+      Math.min(clip.durationMs / 1000, video.currentTime + delta * stepS)
+    );
+    video.currentTime = nextSec;
+    setCurrentTimeMs(Math.round(nextSec * 1000));
+    setIsFrozen(true);
+  };
+
+  const handleSeekMs = (targetMs: number) => {
+    const video = videoRef.current;
+    if (!video || !clip) return;
+    const clamped = Math.max(0, Math.min(clip.durationMs, targetMs));
+    video.currentTime = clamped / 1000;
+    setCurrentTimeMs(clamped);
+  };
+
+  const handleFreezeMoment = () => {
+    const video = videoRef.current;
+    if (!video || !clip) return;
+    video.pause();
+    const frozenMs = Math.round(video.currentTime * 1000);
+    setCurrentTimeMs(frozenMs);
+    setIsFrozen(true);
+    setPanelOpen(true);
+    setSideTab("moments");
+    if (!momentTitle.trim()) {
+      setMomentTitle(`Lance em ${formatTimecode(frozenMs)}`);
+    }
+  };
+
+  const handleSaveMoment = async () => {
+    if (!clip) return;
+    const nowIso = new Date().toISOString();
+    const targetMomentId = activeMomentId ?? makeClientId("mom");
+    const confirmedFrame = resolveConfirmedFrameIndex(
+      currentTimeMs,
+      clip.timingProbe
+    );
+
+    const boundAnnotations = annotations.map((a) => ({
+      ...a,
+      moment_id: a.moment_id ?? targetMomentId,
+    }));
+
+    const nextRecord: VisionMomentRecord = {
+      moment_id: targetMomentId,
+      clip_id: clip.clipId,
+      camera_shot_id: activeCameraShotId,
+      title: momentTitle.trim() || `Lance em ${formatTimecode(currentTimeMs)}`,
+      note: momentNote.trim(),
+      timestamp_ms: Math.round(currentTimeMs),
+      frame_index: confirmedFrame,
+      timing_precision: timingPrecision,
+      created_at_utc:
+        moments.find((m) => m.moment_id === targetMomentId)?.created_at_utc ??
+        nowIso,
+      updated_at_utc: nowIso,
+      annotations: boundAnnotations,
+      assisted_job_id: assistedJobId,
+      assisted_raw: assistedRaw,
+      assisted_reviewed: assistedReviewed,
+      correction_history_2d: correctionHistory2d,
+    };
+
+    const nextMoments = [
+      ...moments.filter((m) => m.moment_id !== targetMomentId),
+      nextRecord,
+    ].sort((a, b) => a.timestamp_ms - b.timestamp_ms);
+
+    setMoments(nextMoments);
+    setActiveMomentId(targetMomentId);
+    setUndoStack(createUndoStack(boundAnnotations));
+    setHasUnsavedDraft(false);
+
+    const sessionPayload: VisionClipSession = {
+      schema_version: 1,
+      clip_id: clip.clipId,
+      display_name: clip.displayName,
+      fingerprint: clip.fingerprint,
+      updated_at_utc: nowIso,
+      moments: nextMoments,
+    };
+
+    const res = await saveVisionSession(sessionPayload);
+    setStorageStatus(res.storage);
+    const updatedList = await listVisionSessions();
+    setSavedSessions(updatedList);
+
+    pushToast({
+      title: res.saved ? "Momento salvo localmente" : "Momento salvo em memória",
+      description: `${nextRecord.title} (${boundAnnotations.length} ${
+        boundAnnotations.length === 1 ? "desenho" : "desenhos"
+      }).`,
+      tone: res.saved ? "success" : "info",
+    });
+  };
+
+  const handleRestoreMoment = (record: VisionMomentRecord) => {
+    const video = videoRef.current;
+    if (video) {
+      video.pause();
+      video.currentTime = record.timestamp_ms / 1000;
+    }
+    setCurrentTimeMs(record.timestamp_ms);
+    setIsPlaying(false);
+    setIsFrozen(true);
+    setActiveMomentId(record.moment_id);
+    setActiveCameraShotId(record.camera_shot_id);
+    setMomentTitle(record.title);
+    setMomentNote(record.note);
+    setUndoStack(createUndoStack(record.annotations));
+    setSelectedAnnotationId(null);
+    setAssistedJobId(record.assisted_job_id);
+    setAssistedRaw(record.assisted_raw);
+    setAssistedReviewed(record.assisted_reviewed);
+    setCorrectionHistory2d(record.correction_history_2d);
+    setSelectedDetectionId(null);
+    setHasUnsavedDraft(false);
+  };
+
+  const handleDeleteMoment = async (momentId: string) => {
+    if (!clip) return;
+    const nextMoments = moments.filter((m) => m.moment_id !== momentId);
+    setMoments(nextMoments);
+    if (activeMomentId === momentId) {
+      setActiveMomentId(null);
+      setUndoStack(createUndoStack([]));
+      setMomentTitle("");
+      setMomentNote("");
+    }
+    await saveVisionSession({
+      schema_version: 1,
+      clip_id: clip.clipId,
+      display_name: clip.displayName,
+      fingerprint: clip.fingerprint,
+      updated_at_utc: new Date().toISOString(),
+      moments: nextMoments,
+    });
+    setSavedSessions(await listVisionSessions());
+  };
+
+  const handleDeleteSavedSession = async (clipId: string) => {
+    await deleteVisionSession(clipId);
+    setSavedSessions(await listVisionSessions());
+    if (clip?.clipId === clipId) {
+      setMoments([]);
+      setActiveMomentId(null);
+    }
+    pushToast({
+      title: "Análise local excluída",
+      description: "Metadados e anotações removidos deste dispositivo.",
+      tone: "info",
+    });
+  };
+
+  const handleFullscreen = () => {
+    const el = stageContainerRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.();
+    } else {
+      void el.requestFullscreen?.();
+    }
+  };
+
+  const visibleAnnotations = React.useMemo(
+    () =>
+      annotations.filter((ann) =>
+        isAnnotationVisibleAtTime({
+          annotation: ann,
+          currentTimeMs,
+          activeMomentId,
+          activeCameraShotId,
+        })
+      ),
+    [annotations, currentTimeMs, activeMomentId, activeCameraShotId]
+  );
+
+  const selectedAnnotation = React.useMemo(
+    () => annotations.find((a) => a.id === selectedAnnotationId) ?? null,
+    [annotations, selectedAnnotationId]
+  );
+
+  const updateSelectedAnnotation = (patch: Partial<VideoAnnotation>) => {
+    if (!selectedAnnotationId) return;
+    commitAnnotations(
+      annotations.map((a) =>
+        a.id === selectedAnnotationId ? { ...a, ...patch } : a
+      )
+    );
+  };
+
+  const handleMoveAnnotation = React.useCallback(
+    (id: string, dx: number, dy: number) => {
+      setUndoStack((prev) => ({
+        ...prev,
+        present: prev.present.map((a) =>
+          a.id !== id
+            ? a
+            : {
+                ...a,
+                points: a.points.map((pt) => ({
+                  x: Number(Math.max(0, Math.min(1, pt.x + dx)).toFixed(5)),
+                  y: Number(Math.max(0, Math.min(1, pt.y + dy)).toFixed(5)),
+                })),
+              }
+        ),
+      }));
+      setHasUnsavedDraft(true);
+    },
+    []
+  );
+
+  const handleAdjustDetectionBox = React.useCallback(
+    (detectionId: string, nextBboxPx: BBoxPx) => {
+      setAssistedReviewed((prev) =>
+        prev.map((d) =>
+          d.detection_id !== detectionId
+            ? d
+            : {
+                ...d,
+                bbox_px: nextBboxPx,
+                foot_point_px: {
+                  x: Number(((nextBboxPx.x1 + nextBboxPx.x2) / 2).toFixed(2)),
+                  y: Number(nextBboxPx.y2.toFixed(2)),
+                },
+                review_status: "adjusted",
+              }
+        )
+      );
+      setHasUnsavedDraft(true);
+    },
+    []
+  );
+
+  const handleAddManualDetectionBox = React.useCallback((bboxPx: BBoxPx) => {
+    const newId = makeClientId("det_man");
+    const nowIso = new Date().toISOString();
+    const added: AssistedDetection2D = {
+      detection_id: newId,
+      track_id: null,
+      role: "player",
+      team_id: activeTeamId,
+      team_confidence: activeTeamId === "unknown" ? 0 : 1,
+      team_source: activeTeamId === "unknown" ? "unknown" : "manual_override",
+      detection_confidence: null,
+      bbox_px: bboxPx,
+      foot_point_px: {
+        x: Number(((bboxPx.x1 + bboxPx.x2) / 2).toFixed(2)),
+        y: Number(bboxPx.y2.toFixed(2)),
+      },
+      position_pitch_m: null,
+      position_source: "unavailable",
+      availability_reason: "uncalibrated_mode1_pixel_only",
+      review_status: "manual_added",
+      origin: "manual_user",
+    };
+    setAssistedReviewed((prev) => [...prev, added]);
+    setCorrectionHistory2d((prev) => [
+      ...prev,
+      {
+        correction_id: makeClientId("corr"),
+        created_at_utc: nowIso,
+        detection_id: newId,
+        action: "add_manual",
+        origin: "manual_user",
+        before: null,
+        after: {
+          team_id: added.team_id,
+          role: added.role,
+          bbox_px: added.bbox_px,
+          review_status: "manual_added",
+        },
+        reason: "Jogador visível incluído manualmente sobre o quadro",
+      },
+    ]);
+    setSelectedDetectionId(newId);
+    setActiveTool("select");
+    setHasUnsavedDraft(true);
+  }, [activeTeamId]);
+
+  const confirmedFrameIndex = clip
+    ? resolveConfirmedFrameIndex(currentTimeMs, clip.timingProbe)
+    : null;
+
+  return (
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-3 pt-3 pb-14 sm:px-5 lg:px-6">
+      {/* Input oculto compartilhado para abrir clipe local */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="video/mp4,video/webm,video/quicktime,video/*"
+        aria-label="Selecionar arquivo de vídeo local"
+        className="sr-only"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) requestOpenFile(f);
+        }}
+      />
+
+      {/* Cabeçalho compacto com seletor de modos (Modo 01 operacional; 02 e 03 identificados como Fase 6) */}
+      <header className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[var(--tracking-widest)] text-[#60A5FA]">
+            <Film className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>GINGA Vision</span>
+          </div>
+          {clip && (
+            <span className="truncate text-xs font-medium text-[var(--color-text-primary)] max-w-[220px] sm:max-w-[340px]">
+              · {clip.displayName}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Modos do GINGA Vision"
+            className="inline-flex rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "video"}
+              onClick={() => setMode("video")}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === "video"
+                  ? "bg-[#2F6BFF] text-white"
+                  : "text-[var(--color-text-secondary)] hover:text-white"
+              }`}
+            >
+              <Film className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>01 · Vídeo</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "field3d"}
+              onClick={() => setMode("field3d")}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                mode === "field3d"
+                  ? "bg-white/10 text-white"
+                  : "text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
+              }`}
+            >
+              <Box className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>02 · Campo 3D</span>
+              <span className="hidden sm:inline font-mono text-[9px] opacity-75">
+                Fase 6
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "simulation"}
+              onClick={() => setMode("simulation")}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                mode === "simulation"
+                  ? "bg-white/10 text-white"
+                  : "text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
+              }`}
+            >
+              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>03 · Simulação</span>
+              <span className="hidden sm:inline font-mono text-[9px] opacity-75">
+                Fase 6
+              </span>
+            </button>
+          </div>
+
+          {mode === "video" && clip && (
+            <Button
+              size="sm"
+              variant="secondary"
+              leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
+              onClick={() => {
+                setReopenTargetSession(null);
+                fileInputRef.current?.click();
+              }}
+            >
+              Trocar vídeo
+            </Button>
+          )}
+        </div>
+      </header>
+
+      {/* Aviso de armazenamento em memória quando IndexedDB indisponível */}
+      {storageStatus.warning && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3.5 py-2 text-xs text-[#FDE68A]"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{storageStatus.warning}</span>
+        </div>
+      )}
+
+      {/* Proteção contra perda ao trocar vídeo com alterações não salvas */}
+      {pendingSwapFile && (
+        <div
+          role="alertdialog"
+          aria-label="Confirmar troca de vídeo"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[#1B1710] px-4 py-3 text-xs text-[#FDE68A]"
+        >
+          <span>
+            Há desenhos ou revisões não salvos no momento atual. Trocar para{" "}
+            <strong>{sanitizeClipDisplayName(pendingSwapFile.name)}</strong>{" "}
+            descartará o rascunho atual.
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setPendingSwapFile(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              onClick={() => void loadLocalFile(pendingSwapFile, reopenTargetSession)}
+            >
+              Descartar e abrir novo
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Modos futuros (Fase 6) claramente identificados sem controles simulando disponibilidade */}
+      {mode !== "video" ? (
+        <Surface elevation="surface" padding="lg" className="flex flex-col gap-3 max-w-2xl">
+          <div className="flex items-center gap-2">
+            <Badge tone="neutral">PLANEJADO · FASE 6</Badge>
+            <Badge tone="accent">SEM THREE.JS NA FASE 5</Badge>
+          </div>
+          <h1 className="font-display text-2xl font-bold text-[var(--color-text-primary)]">
+            {mode === "field3d"
+              ? "Modo 02 · Campo 3D assistido por momento"
+              : "Modo 03 · Simulação independente de hipóteses"}
+          </h1>
+          <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
+            {mode === "field3d"
+              ? "A calibração geométrica assistida por momento (marcas FIFA 105×68 m) e o campo 3D sob demanda serão entregues na Fase 6. Os momentos salvos no Modo 01 já preservam clipe, plano de câmera, tempo e índice confirmado para essa integração."
+              : "A criação de cenários táticos alternativos sem alterar dados originais será entregue na Fase 6. Nesta Fase 5, utilize o Modo 01 · Vídeo para congelar lances, anotar espaços e revisar detecções locais em 2D."}
+          </p>
+          <div>
+            <Button variant="primary" size="sm" onClick={() => setMode("video")}>
+              Voltar ao Modo 01 · Vídeo
+            </Button>
+          </div>
+        </Surface>
+      ) : !clip ? (
+        /* Entrada direta do Modo 01: Abrir vídeo / arrastar arquivo + análises salvas locais */
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
+          <section
+            aria-label="Abrir clipe de vídeo local"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragActive(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f) requestOpenFile(f);
+            }}
+            className={`lg:col-span-8 flex flex-col items-center justify-center gap-4 rounded-[var(--radius-xl)] border-2 border-dashed px-6 py-12 text-center transition-colors ${
+              dragActive
+                ? "border-[#00D1FF] bg-[rgba(0,209,255,0.08)]"
+                : "border-[var(--color-border-default)] bg-[var(--color-bg-surface)]"
+            }`}
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#2F6BFF]/40 bg-[rgba(47,107,255,0.14)] text-[#60A5FA]">
+              <Upload className="h-5 w-5" aria-hidden="true" />
+            </div>
+
+            <div className="max-w-lg">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-text-primary)]">
+                Análise tática sobre vídeo local.
+              </h1>
+              <p className="mt-2 text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
+                Abra um clipe de partida profissional (priorize{" "}
+                <strong className="text-[var(--color-text-primary)]">
+                  MP4 1080p de 30–60 s
+                </strong>
+                ; clipes curtos também são aceitos). O vídeo permanece apenas no
+                seu dispositivo, sem envio externo.
+              </p>
+            </div>
+
+            {reopenTargetSession && (
+              <div
+                role="status"
+                className="rounded-[var(--radius-md)] border border-[var(--color-primary-border)] bg-[var(--color-primary-soft)] px-3.5 py-2 text-xs text-[var(--color-text-primary)]"
+              >
+                Reabrindo análise de{" "}
+                <strong>{reopenTargetSession.display_name}</strong> — selecione o
+                mesmo arquivo local para validar a impressão digital.
+              </div>
+            )}
+
+            {loadError && (
+              <div
+                role="alert"
+                className="flex max-w-lg items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-3.5 py-2.5 text-left text-xs text-[#FECACA]"
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{loadError}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <Button
+                variant="primary"
+                size="lg"
+                disabled={loadingClip}
+                leftIcon={<FolderOpen className="h-4 w-4" />}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {loadingClip ? "Validando vídeo..." : "Abrir vídeo"}
+              </Button>
+              {reopenTargetSession && (
+                <Button
+                  variant="ghost"
+                  size="md"
+                  onClick={() => {
+                    setReopenTargetSession(null);
+                    setLoadError(null);
+                  }}
+                >
+                  Cancelar reabertura
+                </Button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2 font-mono text-[11px] text-[var(--color-text-muted)]">
+              <span className="inline-flex items-center gap-1">
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                Zero upload externo
+              </span>
+              <span>·</span>
+              <span>Editor manual 100% offline</span>
+              <span>·</span>
+              <span>Limite 512 MiB / 3 min</span>
+            </div>
+          </section>
+
+          {/* Lista de análises locais salvas em IndexedDB (sem vídeo) */}
+          <Surface elevation="surface" padding="md" className="lg:col-span-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
+                Análises salvas no dispositivo
+              </h2>
+              <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                {savedSessions.length}
+              </span>
+            </div>
+
+            {savedSessions.length === 0 ? (
+              <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
+                Nenhuma análise salva ainda. Ao congelar e salvar momentos, apenas
+                metadados, anotações e impressão digital ficam no IndexedDB — nunca o
+                arquivo de vídeo.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {savedSessions.map((sess) => (
+                  <li
+                    key={sess.clip_id}
+                    className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-2.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReopenTargetSession(sess);
+                        setLoadError(null);
+                        fileInputRef.current?.click();
+                      }}
+                      className="min-w-0 flex-1 text-left cursor-pointer"
+                    >
+                      <p className="truncate text-xs font-semibold text-[var(--color-text-primary)]">
+                        {sess.display_name}
+                      </p>
+                      <p className="font-mono text-[10px] text-[var(--color-text-muted)]">
+                        {sess.moments.length}{" "}
+                        {sess.moments.length === 1 ? "momento" : "momentos"} ·{" "}
+                        {sess.fingerprint.width}×{sess.fingerprint.height} ·{" "}
+                        {formatTimecode(sess.fingerprint.duration_ms)}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Excluir análise local de ${sess.display_name}`}
+                      onClick={() => void handleDeleteSavedSession(sess.clip_id)}
+                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-white/5 hover:text-[#FCA5A5] cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Surface>
+        </div>
+      ) : (
+        /* Editor Completo do Modo 01 · Vídeo */
+        <div className="flex flex-col gap-3">
+          {/* Avisos não-bloqueantes sobre formato/duração */}
+          {clip.advisories.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3 py-1.5 text-[11px] text-[var(--color-text-secondary)]">
+              {clip.advisories.map((msg, i) => (
+                <span key={i}>• {msg}</span>
+              ))}
+            </div>
+          )}
+
+          {/* Barra compacta de ferramentas manuais + cor + espessura + desfazer/refazer */}
+          <section
+            aria-label="Ferramentas manuais de anotação tática"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-2"
+          >
+            <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Ferramentas de desenho">
+              {TOOL_ITEMS.map((item) => {
+                const active = activeTool === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={active}
+                    title={item.label}
+                    aria-label={item.label}
+                    onClick={() => setActiveTool(item.id)}
+                    className={`inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.2)] text-white"
+                        : "border-transparent bg-transparent text-[var(--color-text-secondary)] hover:bg-white/5 hover:text-white"
+                    }`}
+                  >
+                    {item.icon}
+                    <span className="hidden xl:inline">{item.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Seletor de cor */}
+              <div className="flex items-center gap-1" role="group" aria-label="Cor do desenho">
+                {COLOR_SWATCHES.map((sw) => (
+                  <button
+                    key={sw.hex}
+                    type="button"
+                    aria-label={sw.label}
+                    aria-pressed={activeColor === sw.hex}
+                    onClick={() => {
+                      setActiveColor(sw.hex);
+                      if (selectedAnnotation) updateSelectedAnnotation({ color: sw.hex });
+                    }}
+                    className={`h-6 w-6 rounded-full border-2 cursor-pointer ${
+                      activeColor === sw.hex
+                        ? "border-white scale-110"
+                        : "border-white/25"
+                    }`}
+                    style={{ backgroundColor: sw.hex }}
+                  />
+                ))}
+              </div>
+
+              {/* Espessura */}
+              <select
+                aria-label="Espessura do traço"
+                value={activeStrokeWidth}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setActiveStrokeWidth(val);
+                  if (selectedAnnotation) {
+                    updateSelectedAnnotation({ stroke_width: val });
+                  }
+                }}
+                className="min-h-[36px] rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 font-mono text-xs text-[var(--color-text-primary)]"
+              >
+                <option value={2}>Fino (2px)</option>
+                <option value={3}>Médio (3px)</option>
+                <option value={5}>Forte (5px)</option>
+                <option value={7}>Destaque (7px)</option>
+              </select>
+
+              {/* Ocultar camada + Desfazer / Refazer + Recolher painel */}
+              <button
+                type="button"
+                aria-pressed={!showAnnotations}
+                aria-label={showAnnotations ? "Ocultar desenhos" : "Mostrar desenhos"}
+                onClick={() => setShowAnnotations((v) => !v)}
+                className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+              >
+                {showAnnotations ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+              </button>
+
+              <button
+                type="button"
+                aria-label="Desfazer desenho"
+                disabled={undoStack.past.length === 0}
+                onClick={handleUndo}
+                className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <Undo2 className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                aria-label="Refazer desenho"
+                disabled={undoStack.future.length === 0}
+                onClick={handleRedo}
+                className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <Redo2 className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                aria-label={panelOpen ? "Recolher painel lateral" : "Abrir painel lateral"}
+                onClick={() => setPanelOpen((v) => !v)}
+                className="hidden lg:inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+              >
+                {panelOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
+              </button>
+            </div>
+          </section>
+
+          {/* Palco principal: Vídeo amplo + controles logo abaixo + painel recolhível à direita (ou abaixo no mobile) */}
+          <div
+            className={`grid grid-cols-1 gap-3.5 items-start ${
+              panelOpen ? "lg:grid-cols-[minmax(0,1fr)_340px]" : "lg:grid-cols-1"
+            }`}
+          >
+            <div className="min-w-0 flex flex-col gap-2.5">
+              {/* Superfície de vídeo com sobreposição alinhada estritamente à imagem útil */}
+              <div
+                ref={stageContainerRef}
+                className="relative aspect-video w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-black shadow-[var(--shadow-lg)]"
+              >
+                <video
+                  ref={videoRef}
+                  src={clip.objectUrl}
+                  playsInline
+                  preload="metadata"
+                  className="block h-full w-full object-contain"
+                />
+                <VideoAnnotationCanvas
+                  containerRef={stageContainerRef}
+                  videoWidth={clip.width}
+                  videoHeight={clip.height}
+                  activeTool={activeTool}
+                  activeColor={activeColor}
+                  activeStrokeWidth={activeStrokeWidth}
+                  activeTeamId={activeTeamId}
+                  activeCameraShotId={activeCameraShotId}
+                  activeMomentId={activeMomentId}
+                  currentTimeMs={currentTimeMs}
+                  annotations={visibleAnnotations}
+                  selectedAnnotationId={selectedAnnotationId}
+                  showAnnotations={showAnnotations}
+                  assistedDetections={assistedReviewed}
+                  selectedDetectionId={selectedDetectionId}
+                  showAssistedLayer={showAssistedLayer}
+                  onSelectAnnotation={setSelectedAnnotationId}
+                  onSelectDetection={setSelectedDetectionId}
+                  onCreateAnnotation={(ann) => {
+                    commitAnnotations([...annotations, ann]);
+                    setSelectedAnnotationId(ann.id);
+                    if (videoRef.current && !videoRef.current.paused) {
+                      videoRef.current.pause();
+                    }
+                    setIsFrozen(true);
+                  }}
+                  onMoveAnnotation={handleMoveAnnotation}
+                  onAdjustDetectionBox={handleAdjustDetectionBox}
+                  onAddManualDetectionBox={handleAddManualDetectionBox}
+                  onCancelTool={() => setActiveTool("select")}
+                />
+
+                {isFrozen && (
+                  <div className="pointer-events-none absolute top-2.5 left-2.5 rounded-full border border-[#00D1FF]/45 bg-[#0B0E14]/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#00D1FF]">
+                    MOMENTO CONGELADO · {formatTimecode(currentTimeMs)}
+                  </div>
+                )}
+              </div>
+
+              {/* Barra de reprodução e linha do tempo com marcadores de momentos logo abaixo do vídeo */}
+              <div className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3.5 py-2.5">
+                {/* Timeline + marcadores clicáveis */}
+                <div className="relative flex flex-col gap-1">
+                  <div className="relative flex items-center">
+                    <input
+                      type="range"
+                      min={0}
+                      max={Math.max(1, clip.durationMs)}
+                      step={10}
+                      value={Math.min(clip.durationMs, currentTimeMs)}
+                      aria-label="Linha do tempo do vídeo"
+                      onChange={(e) => handleSeekMs(Number(e.target.value))}
+                      className="h-2 w-full cursor-pointer accent-[#2F6BFF]"
+                    />
+                  </div>
+
+                  {/* Marcadores dos momentos salvos */}
+                  {moments.length > 0 && clip.durationMs > 0 && (
+                    <div className="relative h-3 w-full" aria-label="Marcadores de momentos salvos">
+                      {moments.map((m) => {
+                        const pct = Math.max(
+                          0,
+                          Math.min(100, (m.timestamp_ms / clip.durationMs) * 100)
+                        );
+                        const isActive = activeMomentId === m.moment_id;
+                        return (
+                          <button
+                            key={m.moment_id}
+                            type="button"
+                            title={`${m.title} (${formatTimecode(m.timestamp_ms)})`}
+                            aria-label={`Ir para momento salvo: ${m.title}`}
+                            onClick={() => handleRestoreMoment(m)}
+                            style={{ left: `${pct}%` }}
+                            className={`absolute top-0 -translate-x-1/2 h-3 w-3 rounded-full border-2 border-[#0B0E14] cursor-pointer transition-transform hover:scale-125 ${
+                              isActive ? "bg-[#00D1FF]" : "bg-[#2F6BFF]"
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Controles principais (toque >= 44px no celular) */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button
+                      variant={isPlaying ? "secondary" : "primary"}
+                      size="sm"
+                      className="min-h-[44px] sm:min-h-[36px]"
+                      leftIcon={
+                        isPlaying ? (
+                          <Pause className="h-4 w-4" />
+                        ) : (
+                          <Play className="h-4 w-4" />
+                        )
+                      }
+                      onClick={handleTogglePlay}
+                    >
+                      {isPlaying ? "Pausar" : "Reproduzir"}
+                    </Button>
+
+                    <button
+                      type="button"
+                      aria-label="Retroceder um quadro"
+                      onClick={() => handleStepFrame(-1)}
+                      className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)] cursor-pointer"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label="Avançar um quadro"
+                      onClick={() => handleStepFrame(1)}
+                      className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)] cursor-pointer"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="min-h-[44px] sm:min-h-[36px]"
+                      leftIcon={<Snowflake className="h-3.5 w-3.5 text-[#00D1FF]" />}
+                      onClick={handleFreezeMoment}
+                    >
+                      Congelar momento
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs text-[var(--color-text-primary)] tabular-nums">
+                      {formatTimecode(currentTimeMs)} /{" "}
+                      {formatTimecode(clip.durationMs)}
+                    </span>
+
+                    <div
+                      role="group"
+                      aria-label="Velocidade de reprodução"
+                      className="inline-flex rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-0.5"
+                    >
+                      {([0.25, 0.5, 1] as const).map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          aria-pressed={playbackRate === r}
+                          onClick={() => handleChangeSpeed(r)}
+                          className={`min-h-[36px] sm:min-h-[28px] px-2 rounded font-mono text-[11px] cursor-pointer ${
+                            playbackRate === r
+                              ? "bg-[#2F6BFF] text-white font-semibold"
+                              : "text-[var(--color-text-secondary)] hover:text-white"
+                          }`}
+                        >
+                          {String(r).replace(".", ",")}×
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-label="Tela cheia"
+                      onClick={handleFullscreen}
+                      className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+                    >
+                      <Maximize2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Linha técnica de precisão temporal e plano de câmera */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border-subtle)] pt-1.5 font-mono text-[10px] text-[var(--color-text-muted)]">
+                  <span>
+                    {clip.width}×{clip.height} ·{" "}
+                    {confirmedFrameIndex !== null
+                      ? `Quadro #${confirmedFrameIndex} (MP4 CFR ${clip.timingProbe.confirmedFps} fps)`
+                      : timingPrecision === "exact_rvfc"
+                        ? "Tempo real de quadro (VFR/índice não confirmado)"
+                        : "Precisão aproximada (FPS variável ou não indexado)"}
+                  </span>
+                  <span>
+                    Plano: <strong className="text-[var(--color-text-secondary)]">{activeCameraShotId}</strong> ·{" "}
+                    {visibleAnnotations.length} desenho(s) visíveis
+                  </span>
+                </div>
+              </div>
+
+              {/* Editor rápido da anotação selecionada (rótulo, intervalo explícito e apagar) */}
+              {selectedAnnotation && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[#2F6BFF]/60 bg-[var(--color-bg-surface)] px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+                    <span className="font-mono text-[10px] uppercase text-[#60A5FA]">
+                      Selecionado ({selectedAnnotation.kind})
+                    </span>
+                    <input
+                      type="text"
+                      aria-label="Texto ou rótulo do desenho selecionado"
+                      value={selectedAnnotation.label ?? ""}
+                      placeholder="Rótulo opcional..."
+                      onChange={(e) =>
+                        updateSelectedAnnotation({ label: e.target.value })
+                      }
+                      className="min-h-[36px] flex-1 min-w-[140px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-white"
+                    />
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--color-text-secondary)] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(selectedAnnotation.interval_ms)}
+                        onChange={(e) =>
+                          updateSelectedAnnotation({
+                            interval_ms: e.target.checked
+                              ? {
+                                  start_ms: Math.max(0, currentTimeMs - 500),
+                                  end_ms: Math.min(
+                                    clip.durationMs,
+                                    currentTimeMs + 1500
+                                  ),
+                                }
+                              : null,
+                          })
+                        }
+                        className="accent-[#2F6BFF]"
+                      />
+                      <span>Intervalo explícito (±1,5s no plano)</span>
+                    </label>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                    onClick={() => {
+                      commitAnnotations(
+                        annotations.filter((a) => a.id !== selectedAnnotation.id)
+                      );
+                      setSelectedAnnotationId(null);
+                    }}
+                  >
+                    Apagar
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {/* Painel recolhível de Momentos e Assistência Local */}
+            {panelOpen && (
+              <aside
+                aria-label="Painel de momentos e assistência local"
+                className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3.5"
+              >
+                <div className="grid grid-cols-2 gap-1 rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] p-1">
+                  <button
+                    type="button"
+                    aria-pressed={sideTab === "moments"}
+                    onClick={() => setSideTab("moments")}
+                    className={`min-h-[38px] rounded-[6px] text-xs font-semibold cursor-pointer ${
+                      sideTab === "moments"
+                        ? "bg-[#2F6BFF] text-white"
+                        : "text-[var(--color-text-secondary)] hover:text-white"
+                    }`}
+                  >
+                    Momentos ({moments.length})
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={sideTab === "assist"}
+                    onClick={() => setSideTab("assist")}
+                    className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[6px] text-xs font-semibold cursor-pointer ${
+                      sideTab === "assist"
+                        ? "bg-[#2F6BFF] text-white"
+                        : "text-[var(--color-text-secondary)] hover:text-white"
+                    }`}
+                  >
+                    <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Assistência IA</span>
+                  </button>
+                </div>
+
+                <div className={sideTab === "moments" ? "flex flex-col gap-3" : "hidden"}>
+                    {/* Formulário rápido para salvar momento congelado */}
+                    <div className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#60A5FA]">
+                          {activeMomentId ? "Editando momento" : "Novo momento"} ·{" "}
+                          {formatTimecode(currentTimeMs)}
+                        </span>
+                        {activeMomentId && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveMomentId(null);
+                              setMomentTitle(`Lance em ${formatTimecode(currentTimeMs)}`);
+                              setMomentNote("");
+                              setUndoStack(createUndoStack([]));
+                              setAssistedRaw([]);
+                              setAssistedReviewed([]);
+                              setCorrectionHistory2d([]);
+                            }}
+                            className="text-[11px] text-[#60A5FA] hover:underline cursor-pointer"
+                          >
+                            + Novo
+                          </button>
+                        )}
+                      </div>
+
+                      <input
+                        type="text"
+                        aria-label="Título do momento"
+                        value={momentTitle}
+                        onChange={(e) => setMomentTitle(e.target.value)}
+                        placeholder={`Lance em ${formatTimecode(currentTimeMs)}`}
+                        className="min-h-[40px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 text-xs text-white placeholder:text-[var(--color-text-muted)]"
+                      />
+
+                      <textarea
+                        rows={2}
+                        aria-label="Nota tática do momento"
+                        value={momentNote}
+                        onChange={(e) => setMomentNote(e.target.value)}
+                        placeholder="Observação tática (ex.: linha alta exposta na transição)..."
+                        className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-2 text-xs text-white placeholder:text-[var(--color-text-muted)]"
+                      />
+
+                      <Button
+                        variant="primary"
+                        size="md"
+                        fullWidth
+                        leftIcon={<Save className="h-4 w-4" />}
+                        onClick={() => void handleSaveMoment()}
+                      >
+                        Salvar momento ({annotations.length} desenho
+                        {annotations.length === 1 ? "" : "s"})
+                      </Button>
+                    </div>
+
+                    {/* Lista de momentos salvos */}
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--color-text-muted)]">
+                          Momentos salvos neste clipe
+                        </span>
+                        {moments.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteSavedSession(clip.clipId)}
+                            className="text-[11px] text-[var(--color-text-muted)] hover:text-[#FCA5A5] cursor-pointer"
+                          >
+                            Excluir análise
+                          </button>
+                        )}
+                      </div>
+
+                      {moments.length === 0 ? (
+                        <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border-subtle)] p-3 text-xs text-[var(--color-text-secondary)]">
+                          Congele um instante, faça seus desenhos e clique em{" "}
+                          <strong>Salvar momento</strong>.
+                        </p>
+                      ) : (
+                        <ul className="flex flex-col gap-1.5 max-h-[340px] overflow-y-auto">
+                          {moments.map((m) => {
+                            const active = activeMomentId === m.moment_id;
+                            return (
+                              <li
+                                key={m.moment_id}
+                                className={`flex items-start justify-between gap-2 rounded-[var(--radius-md)] border p-2.5 transition-colors ${
+                                  active
+                                    ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.14)]"
+                                    : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]"
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => handleRestoreMoment(m)}
+                                  className="min-w-0 flex-1 text-left cursor-pointer"
+                                >
+                                  <div className="flex items-center gap-1.5">
+                                    <BookmarkPlus
+                                      className="h-3.5 w-3.5 text-[#60A5FA] shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="truncate text-xs font-semibold text-white">
+                                      {m.title}
+                                    </span>
+                                  </div>
+                                  <p className="mt-0.5 font-mono text-[10px] text-[var(--color-text-muted)]">
+                                    {formatTimecode(m.timestamp_ms)} ·{" "}
+                                    {m.annotations.length} desenho(s)
+                                    {m.assisted_reviewed.length > 0
+                                      ? ` · ${m.assisted_reviewed.length} det.`
+                                      : ""}
+                                  </p>
+                                  {m.note && (
+                                    <p className="mt-1 text-[11px] text-[var(--color-text-secondary)] line-clamp-2">
+                                      {m.note}
+                                    </p>
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Remover momento ${m.title}`}
+                                  onClick={() => void handleDeleteMoment(m.moment_id)}
+                                  className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[#FCA5A5] cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+
+                <div className={sideTab === "assist" ? "block" : "hidden"}>
+                  {renderAssistancePanel ? (
+                    renderAssistancePanel({
+                      clip,
+                      getVideoElement: () => videoRef.current,
+                      currentTimeMs,
+                      confirmedFrameIndex,
+                      timingPrecision,
+                      activeCameraShotId,
+                      activeMomentId: activeMomentId ?? "draft_moment",
+                      assistedRaw,
+                      assistedReviewed,
+                      correctionHistory2d,
+                      selectedDetectionId,
+                      showAssistedLayer,
+                      onToggleAssistedLayer: () =>
+                        setShowAssistedLayer((v) => !v),
+                      onSelectDetection: setSelectedDetectionId,
+                      onStartManualBoxTool: () => setActiveTool("add_manual_box"),
+                      onApplyMomentDetections: ({
+                        jobId,
+                        raw,
+                        reviewed,
+                        cameraShotId,
+                      }) => {
+                        setAssistedJobId(jobId);
+                        setAssistedRaw(raw);
+                        setAssistedReviewed(reviewed);
+                        setActiveCameraShotId(cameraShotId);
+                        setShowAssistedLayer(true);
+                        setHasUnsavedDraft(true);
+                      },
+                      onUpdateReviewedDetections: (nextReviewed, nextHistory) => {
+                        setAssistedReviewed(nextReviewed);
+                        setCorrectionHistory2d(nextHistory);
+                        setHasUnsavedDraft(true);
+                      },
+                      onCameraShotDetected: (newShotId) => {
+                        setActiveCameraShotId(newShotId);
+                      },
+                      onSeekMs: handleSeekMs,
+                      onEngineReportChange: setEngineReport,
+                    })
+                  ) : (
+                    <div className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-3 text-xs text-[var(--color-text-secondary)]">
+                      <p className="font-semibold text-[var(--color-text-primary)]">
+                        Assistência local desconectada
+                      </p>
+                      <p>{editorCaps.degradedBannerMessage}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Equipe ativa para marcação manual rápida */}
+                {activeTool === "player_marker" && (
+                  <div className="border-t border-[var(--color-border-subtle)] pt-2.5">
+                    <span className="font-mono text-[10px] uppercase text-[var(--color-text-muted)]">
+                      Equipe do marcador manual
+                    </span>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {(
+                        [
+                          { id: "team_a", label: "Time A" },
+                          { id: "team_b", label: "Time B" },
+                          { id: "goalkeeper", label: "Goleiro" },
+                          { id: "referee", label: "Árbitro" },
+                          { id: "unknown", label: "Desconhecida" },
+                        ] as const
+                      ).map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setActiveTeamId(t.id)}
+                          className={`min-h-[32px] rounded px-2 text-[11px] border cursor-pointer ${
+                            activeTeamId === t.id
+                              ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.2)] text-white"
+                              : "border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]"
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </aside>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

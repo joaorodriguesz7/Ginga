@@ -28,6 +28,14 @@ export interface MetricDistanceResult {
   reason: string | null;
 }
 
+export interface VisionEditorEffectiveAiFlags {
+  detectMoment?: boolean;
+  trackSegment?: boolean;
+  teamClassification?: boolean;
+  assistedCalibrationSuggestion?: boolean;
+  reason?: string | null;
+}
+
 export interface VisionEditorCapabilities {
   engineState: EngineHealthState;
   manualToolsAvailable: {
@@ -44,6 +52,7 @@ export interface VisionEditorCapabilities {
     autoPlayerDetection: boolean;
     autoTeamClassification: boolean;
     assistedCalibrationSuggestion: boolean;
+    trackSegment: boolean;
   };
   degradedBannerMessage: string | null;
 }
@@ -325,11 +334,33 @@ export function applyManualPlayerCorrection(params: {
 
 /**
  * Regra 9: Falhas do motor computacional local nunca podem inutilizar o editor manual do Vision.
+ * Quando `effectiveFlags` é informado (ex.: pesos ausentes ou modo degradado), nunca anuncia
+ * capacidades efetivamente ausentes.
  */
 export function resolveVisionEditorCapabilities(
-  engineState: EngineHealthState
+  engineState: EngineHealthState,
+  effectiveFlags?: VisionEditorEffectiveAiFlags
 ): VisionEditorCapabilities {
-  const aiReady = engineState === "available" || engineState === "degraded";
+  const aiOnline = engineState === "available" || engineState === "degraded";
+  const autoPlayerDetection = aiOnline && (effectiveFlags?.detectMoment ?? true);
+  const trackSegment = aiOnline && (effectiveFlags?.trackSegment ?? aiOnline);
+  const autoTeamClassification =
+    aiOnline && (effectiveFlags?.teamClassification ?? true);
+  const assistedCalibrationSuggestion =
+    engineState === "available" &&
+    (effectiveFlags?.assistedCalibrationSuggestion ?? true);
+
+  let degradedBannerMessage: string | null = null;
+  if (engineState === "offline" || engineState === "error") {
+    degradedBannerMessage =
+      effectiveFlags?.reason ??
+      "Motor computacional local indisponível. Ferramentas manuais de vídeo, anotações e simulação seguem ativas.";
+  } else if (engineState === "degraded" || !autoPlayerDetection) {
+    degradedBannerMessage =
+      effectiveFlags?.reason ??
+      "Motor computacional operando em modo reduzido. Revise manualmente calibrações e classificações.";
+  }
+
   return {
     engineState,
     manualToolsAvailable: {
@@ -343,15 +374,11 @@ export function resolveVisionEditorCapabilities(
       manualSimulationScenario: true,
     },
     aiAssistedToolsAvailable: {
-      autoPlayerDetection: aiReady,
-      autoTeamClassification: aiReady,
-      assistedCalibrationSuggestion: engineState === "available",
+      autoPlayerDetection,
+      autoTeamClassification,
+      assistedCalibrationSuggestion,
+      trackSegment,
     },
-    degradedBannerMessage:
-      engineState === "offline" || engineState === "error"
-        ? "Motor computacional local indisponível. Ferramentas manuais de vídeo, anotações e simulação seguem ativas."
-        : engineState === "degraded"
-          ? "Motor computacional operando em modo reduzido. Revise manualmente calibrações e classificações."
-          : null,
+    degradedBannerMessage,
   };
 }

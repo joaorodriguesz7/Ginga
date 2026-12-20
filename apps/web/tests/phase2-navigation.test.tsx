@@ -91,7 +91,7 @@ describe("GINGA — Fase 2: Navegação, Continuidade e Entradas dos Pilares", (
     expect(screen.getByText(/Faltam 12 jogadores para iniciar/i)).toBeInTheDocument();
   });
 
-  it("Vision alterna os 3 modos oficiais, mantém editor manual offline e aplica fail-closed", async () => {
+  it("Vision expõe Modo 01 Vídeo operacional e identifica Modos 02 e 03 como Fase 6", async () => {
     const user = userEvent.setup();
     render(
       <AppProviders>
@@ -99,20 +99,16 @@ describe("GINGA — Fase 2: Navegação, Continuidade e Entradas dos Pilares", (
       </AppProviders>
     );
 
-    // Modo 01: testar motor IA offline mantém ferramentas manuais ativas
-    await user.click(screen.getByRole("button", { name: /Testar motor IA offline/i }));
-    expect(screen.getByRole("status")).toHaveTextContent(/ferramentas manuais/i);
+    expect(screen.getByRole("button", { name: /Abrir vídeo/i })).toBeInTheDocument();
 
-    // Modo 02: Campo 3D e teste fail-closed de corte de câmera
-    await user.click(screen.getByRole("radio", { name: /02 · Campo 3D/i }));
-    expect(screen.getByText(/20\.4 m/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Testar corte de câmera/i }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/CALIBRAÇÃO INVALIDADA/i);
+    await user.click(screen.getByRole("tab", { name: /02 · Campo 3D/i }));
+    expect(screen.getByText(/PLANEJADO · FASE 6/i)).toBeInTheDocument();
 
-    // Restaurar e abrir Modo 03 Simulação
-    await user.click(screen.getByRole("button", { name: /Restaurar calibração/i }));
-    await user.click(screen.getByRole("radio", { name: /03 · Simulação/i }));
-    expect(screen.getByText("SIMULAÇÃO · HIPÓTESE")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /03 · Simulação/i }));
+    expect(screen.getByText(/Modo 03 · Simulação independente/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Voltar ao Modo 01/i }));
+    expect(screen.getByRole("button", { name: /Abrir vídeo/i })).toBeInTheDocument();
   });
 
   it("Playbook reproduz, pausa, reinicia e controla velocidade na prancheta 2D", async () => {
