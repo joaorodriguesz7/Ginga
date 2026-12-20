@@ -1,0 +1,12 @@
+# Dependências do motor local opcional GINGA Vision Engine (Fase 5 — Modo 01)
+# Stack validada na Fase 0 para Apple Silicon (M1 8 GiB, MPS/CPU) com orçamento R$ 0.
+# Nenhuma biblioteca paga ou de nuvem é utilizada.
+
+numpy>=1.26,<3
+opencv-python>=4.9
+pydantic>=2.7,<3
+torch>=2.3
+rfdetr>=1.4
+supervision>=0.25
+trackers>=2.0
+pytest>=8.0
