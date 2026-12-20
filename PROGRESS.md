@@ -24,3 +24,33 @@ Registro incremental de progresso por deltas verificados.
 
 ### Próximo passo
 - Etapa 0.2 — Implementar módulo de detecção (`detection.py`) e executar comparativo real RF-DETR vs YOLOX ONNX em `clip01_cru_pal_play1.mp4`.
+
+---
+
+## 2026-12-19 — Conclusão das Etapas 0.2 a 0.8 (Validação Técnica da Fase 0)
+
+### Concluído
+- **Etapa 0.2 — Detecção real (RF-DETR vs YOLOX ONNX)**:
+  - Comparados em processos isolados sobre os 308 frames de `clip01_cru_pal_play1.mp4`:
+    - `RF-DETR Small` (`torch:mps`, Apache-2.0): **6,13 fps** (123,0 ms médios), 16,01 jogadores/frame no campo, **891,3 MiB RSS**.
+    - `RF-DETR Nano` (`torch:mps`, Apache-2.0): **8,54 fps** (68,8 ms médios), 15,43 jogadores/frame, **859,7 MiB RSS**.
+    - `YOLOX-S` (`onnxruntime:CPU`, Apache-2.0): 3,48 fps (232,3 ms médios), 15,15 jogadores/frame, 436,1 MiB RSS.
+    - `YOLOX-M` (`onnxruntime:CPU`, Apache-2.0): 1,51 fps (605,7 ms médios), 15,57 jogadores/frame, 531,1 MiB RSS.
+  - Selecionado `RF-DETR Small (torch:mps)` como detector primário da PoC e gerados vídeos anotados H.264 locais em `data/outputs/detection/`.
+- **Etapa 0.3 — Rastreamento temporal e equipes**:
+  - Integrado `roboflow/trackers 2.7.1` (`ByteTrackTracker`, Apache-2.0) com registro explícito de `missing_observations` e monitoramento de saltos.
+  - Implementado `UniformTeamClassifier` em espaço CIELAB agregado por `track_id` com proteção k-NN anti-outlier (goleiro/árbitro), suporte a `unknown` e `manual_overrides` auditados (**98,21%** de acurácia na amostragem real).
+- **Etapa 0.4 — Calibração espacial manual e dinâmica**:
+  - Calibração manual de referência com pontos canônicos FIFA (105×68 m) atingindo **0,16–0,17 m** de erro mediano em 5 keyframes verificados visualmente.
+  - Propagação dinâmica (`CLAHE + Lucas-Kanade bidirecional + USAC_MAGSAC`) alcançou **0,66 m mediano / 1,13 m p90** em janela curta de 2,0 s (60 frames out-of-sample), mas comprovou deriva crescente em pans longos sem reancoragem (**5,97 m** em 3,8 s; **15,53 m** em 7,0 s).
+  - Detector de cortes de cena (grade 4×4 HSV + MAD) identificou o corte real em `clip03_cru_pal_with_cut.mp4` exatamente no **frame 311** (0 falsos positivos), invalidando a calibração em modo *fail-closed* (`unavailable`).
+- **Etapa 0.5 — Contrato de dados versionado (`v1.0.0`)**:
+  - Implementado `contracts.py` (Pydantic v2), exportado `docs/fase-0/schema-v1.0.0.json` e documentado em `docs/fase-0/CONTRATO-DE-DADOS.md`.
+- **Etapa 0.6 — Visualizador tático 3D isolado (`poc/viewer`)**:
+  - Construído com React + TypeScript + Three.js + React Three Fiber + Drei seguindo a paleta oficial Deep Carbon & Telemetry Blue.
+  - Verificado em Chrome real com WebGL/Metal: **60,0 FPS constantes**, erro de sincronização médio de **9,9 ms** (máximo **13,2 ms**), zero erros de console e exibição fiel do estado `unavailable` após o corte no `clip03`.
+- **Etapa 0.7 — Benchmarks e testes automatizados**:
+  - 10 testes unitários e de regressão passando (`pytest`) + build TypeScript/Vite limpo.
+  - Consolidado `docs/fase-0/BENCHMARKS.md` diferenciando métricas verificadas vs **não verificadas** (IDF1/HOTA denso em 30–60 s multi-partida).
+- **Etapa 0.8 — Decisão técnica final**:
+  - Emitido parecer fundamentado **`CONDITIONAL GO`** em `docs/fase-0/RELATORIO-DE-VIABILIDADE.md`, condicionando o avanço à reancoragem automática periódica da calibração espacial (a cada 1–2 s), validação em 30–60 s contínuos em 3–5 partidas distintas e verificação de IDF1/HOTA denso.
