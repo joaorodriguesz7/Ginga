@@ -8,7 +8,11 @@ import { RecentActivitySection } from "@/components/shell/RecentActivitySection"
 import { isNavItemActive } from "@/components/shell/navigation";
 import { CompeticoesWorkspace } from "@/features/competicoes/CompeticoesWorkspace";
 import { TacticalHero } from "@/features/home/TacticalHero";
-import { PlaybookEntryView } from "@/features/playbook/PlaybookEntryView";
+import {
+  getPlaybookLessonBySlug,
+  getPlaybookSceneBySlug,
+} from "@ginga/domain";
+import { PlaybookBoard2D } from "@/features/playbook/PlaybookBoard2D";
 import { VisionEntryView } from "@/features/vision/VisionEntryView";
 import {
   clearRecentActivities,
@@ -113,21 +117,23 @@ describe("GINGA — Fase 2: Navegação, Continuidade e Entradas dos Pilares", (
 
   it("Playbook reproduz, pausa, reinicia e controla velocidade na prancheta 2D", async () => {
     const user = userEvent.setup();
+    const lesson = getPlaybookLessonBySlug("barcelona-guardiola")!;
+    const scene = getPlaybookSceneBySlug("barcelona-guardiola")!;
     render(
       <AppProviders>
-        <PlaybookEntryView />
+        <PlaybookBoard2D lesson={lesson} scene={scene} />
       </AppProviders>
     );
 
-    expect(screen.getByText(/Passo 1 \/ 3/i)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Reproduzir/i }));
-    expect(screen.getByRole("button", { name: /Pausar/i })).toBeInTheDocument();
+    expect(screen.getByText(/Etapa 1 \/ 4/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Reproduzir$/i }));
+    expect(screen.getByRole("button", { name: /^Pausar$/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /02/i }));
-    expect(screen.getByText(/Passo 2 \/ 3/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Etapa 2$/i }));
+    expect(screen.getByText(/Etapa 2 \/ 4/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Reiniciar/i }));
-    expect(screen.getByText(/Passo 1 \/ 3/i)).toBeInTheDocument();
+    expect(screen.getByText(/Etapa 1 \/ 4/i)).toBeInTheDocument();
   });
 
   it("continuidade oculta seção vazia, rejeita blobs e recupera de storage corrompido", async () => {
