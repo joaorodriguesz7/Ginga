@@ -2,8 +2,8 @@ import * as React from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
-  getPlaybookLessonBySlug,
-  getPlaybookSceneBySlug,
+  getPlaybookEnrichedLessonBySlug,
+  getPlaybookLessonChaptersBySlug,
   PLAYBOOK_LESSONS,
 } from "@ginga/domain";
 import { LoadingState } from "@/design-system";
@@ -21,13 +21,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const lesson = getPlaybookLessonBySlug(slug);
-  if (!lesson) {
+  const enriched = getPlaybookEnrichedLessonBySlug(slug);
+  if (!enriched) {
     return { title: "Aula não encontrada" };
   }
   return {
-    title: `${lesson.title} (${lesson.team} ${lesson.period})`,
-    description: `${lesson.question} Modelo de ${lesson.coach} em prancheta tática 2D.`,
+    title: `${enriched.plus.headline} (${enriched.lesson.team} ${enriched.lesson.period})`,
+    description: `${enriched.plus.summary} Estudo tático 2D em 12 passos.`,
   };
 }
 
@@ -37,10 +37,10 @@ export default async function PlaybookLessonPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const lesson = getPlaybookLessonBySlug(slug);
-  const scene = getPlaybookSceneBySlug(slug);
+  const enriched = getPlaybookEnrichedLessonBySlug(slug);
+  const chapters = getPlaybookLessonChaptersBySlug(slug);
 
-  if (!lesson || !scene) {
+  if (!enriched || !chapters) {
     notFound();
   }
 
@@ -48,11 +48,11 @@ export default async function PlaybookLessonPage({
     <React.Suspense
       fallback={
         <div className="mx-auto flex min-h-[50dvh] max-w-[var(--container-md)] items-center justify-center px-4">
-          <LoadingState label="Preparando prancheta 2D..." />
+          <LoadingState label="Preparando prancheta 2D em 12 passos..." />
         </div>
       }
     >
-      <PlaybookLessonView lesson={lesson} scene={scene} />
+      <PlaybookLessonView enriched={enriched} chapters={chapters} />
     </React.Suspense>
   );
 }

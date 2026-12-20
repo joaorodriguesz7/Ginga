@@ -4,17 +4,19 @@ import * as React from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  Eye,
-  EyeOff,
   HelpCircle,
+  Layers,
   Pause,
   Play,
   RotateCcw,
+  Route,
 } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import {
+  PLAYBOOK_CHAPTER_META,
   PLAYBOOK_PITCH_LENGTH_M,
   PLAYBOOK_PITCH_WIDTH_M,
+  type PlaybookChapterKey,
   type PlaybookLesson,
   type PlaybookScene,
 } from "@ginga/contracts";
@@ -23,14 +25,32 @@ import {
   getSceneTotalDurationMs,
   getStepStartTimesMs,
 } from "@ginga/domain";
-import { Badge, Button, SegmentedControl } from "@/design-system";
+import { Button } from "@/design-system";
 
 export type PlaybackSpeed = "0.5" | "1" | "1.5";
 
 export interface PlaybookBoard2DProps {
   lesson: PlaybookLesson;
   scene: PlaybookScene;
+  /** Textos dos 4 passos do capítulo ativo (padrão: `lesson.steps`) */
+  stepDescriptions?: readonly [string, string, string, string];
+  /** Capítulo ativo (`preparation` | `mechanism` | `response`) */
+  chapter?: PlaybookChapterKey;
+  /** Título curto do capítulo ativo */
+  chapterTitle?: string;
+  /** Modo compacto de prévia no catálogo vs estudo completo em 12 passos */
+  mode?: "preview" | "study";
+  /** Posição inicial (em ms) dentro do capítulo ativo — sempre inicia pausada */
   initialTimeMs?: number;
+  /** Chave de reinicialização controlada ao trocar filosofia/capítulo */
+  resetNonce?: string | number;
+  /** Callbacks para navegação contínua entre capítulos (4→5, 8→9, 5→4, 9→8) */
+  onRequestPrevChapter?: () => void;
+  onRequestNextChapter?: () => void;
+  hasPrevChapter?: boolean;
+  hasNextChapter?: boolean;
+  /** Mensagem transitória ao trocar recorte tático entre capítulos */
+  transitionNotice?: string | null;
   onStepChange?: (stepIndex: 0 | 1 | 2 | 3) => void;
   onPersistCheckpoint?: (stepIndex: 0 | 1 | 2 | 3, timeMs: number) => void;
 }
@@ -45,7 +65,10 @@ function usePrefersReducedMotion(): boolean {
   const [mediaPref, setMediaPref] = React.useState(false);
 
   React.useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
       return;
     }
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -59,20 +82,41 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /**
- * Prancheta tática exclusivamente 2D com relógio único (`requestAnimationFrame`)
- * isolado neste componente para evitar re-renderização da página inteira.
+ * Prancheta vetorial exclusivamente 2D (105 × 68 m) em azul-marinho escuro
+ * com relógio único (`requestAnimationFrame`) isolado neste componente.
+ *
+ * Codificação visual oficial da Fase 4.1:
+ * - Corrida (`run`): traço azul contínuo com seta direcional
+ * - Passe (`pass`): traço claro tracejado com seta direcional
+ * - Pressão (`pressure`): traço âmbar pontilhado com sinal próprio
+ * - Setor decisivo: área hachurada ilustrativa (nunca "mapa de calor medido")
  */
 export function PlaybookBoard2D({
   lesson,
   scene,
+  stepDescriptions,
+  chapter = "mechanism",
+  chapterTitle,
+  mode = "study",
   initialTimeMs = 0,
+  resetNonce,
+  onRequestPrevChapter,
+  onRequestNextChapter,
+  hasPrevChapter = false,
+  hasNextChapter = false,
+  transitionNotice = null,
   onStepChange,
   onPersistCheckpoint,
 }: PlaybookBoard2DProps) {
   const reducedMotion = usePrefersReducedMotion();
-  const markerId = React.useId();
+  const uid = React.useId().replace(/:/g, "");
 
-  const totalDurationMs = React.useMemo(() => getSceneTotalDurationMs(scene), [scene]);
+  const descriptions = stepDescriptions ?? lesson.steps;
+  const chapterMeta = PLAYBOOK_CHAPTER_META[chapter];
+  const totalDurationMs = React.useMemo(
+    () => getSceneTotalDurationMs(scene),
+    [scene]
+  );
   const stepStarts = React.useMemo(() => getStepStartTimesMs(scene), [scene]);
 
   const [timeMs, setTimeMs] = React.useState(() =>
@@ -80,8 +124,11 @@ export function PlaybookBoard2D({
   );
   const [playing, setPlaying] = React.useState(false);
   const [speed, setSpeed] = React.useState<PlaybackSpeed>("1");
-  const [showDrawings, setShowDrawings] = React.useState(true);
-  const [pauseBeforeSolution, setPauseBeforeSolution] = React.useState(true);
+  const [showLines, setShowLines] = React.useState(true);
+  const [showZones, setShowZones] = React.useState(true);
+  const [pauseBeforeSolution, setPauseBeforeSolution] = React.useState(
+    mode === "study"
+  );
   const [waitingReveal, setWaitingReveal] = React.useState(false);
 
   const timeRef = React.useRef(timeMs);
@@ -93,14 +140,17 @@ export function PlaybookBoard2D({
   speedRef.current = Number(speed);
   pauseBeforeRef.current = pauseBeforeSolution;
 
-  // Aplica posição inicial recuperada do storage sem iniciar reprodução automaticamente
+  // Ao trocar filosofia, capítulo ou posição restaurada: pausa e descarta estado anterior
   React.useEffect(() => {
     const clamped = Math.max(0, Math.min(totalDurationMs, initialTimeMs));
     timeRef.current = clamped;
     setTimeMs(clamped);
     setPlaying(false);
     setWaitingReveal(false);
-  }, [initialTimeMs, totalDurationMs, scene.slug]);
+    const evaluated = evaluateSceneAtTime(scene, clamped);
+    lastStepNotifiedRef.current = evaluated.stepIndex;
+    onStepChange?.(evaluated.stepIndex);
+  }, [initialTimeMs, totalDurationMs, scene, chapter, resetNonce, onStepChange]);
 
   const frame = React.useMemo(
     () => evaluateSceneAtTime(scene, timeMs),
@@ -114,7 +164,7 @@ export function PlaybookBoard2D({
     }
   }, [frame.stepIndex, onStepChange]);
 
-  // Pausa automaticamente se a aba ficar oculta
+  // Pausa automaticamente em aba oculta
   React.useEffect(() => {
     const onVisibility = () => {
       if (document.hidden && playing) {
@@ -144,8 +194,8 @@ export function PlaybookBoard2D({
       const prevTime = timeRef.current;
       let nextTime = prevTime + deltaMs * speedRef.current;
 
-      // Pausa opcional de leitura antes de revelar a 4ª etapa (solução)
       if (
+        mode === "study" &&
         pauseBeforeRef.current &&
         prevTime < solutionStartMs &&
         nextTime >= solutionStartMs
@@ -174,7 +224,14 @@ export function PlaybookBoard2D({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [playing, reducedMotion, stepStarts, totalDurationMs, onPersistCheckpoint]);
+  }, [
+    playing,
+    reducedMotion,
+    stepStarts,
+    totalDurationMs,
+    mode,
+    onPersistCheckpoint,
+  ]);
 
   const jumpToStep = (targetStep: 0 | 1 | 2 | 3) => {
     const targetMs = stepStarts[targetStep];
@@ -188,7 +245,10 @@ export function PlaybookBoard2D({
 
   const handleTogglePlay = () => {
     if (reducedMotion) {
-      // Em movimento reduzido, avança discretamente para o próximo estado
+      if (frame.stepIndex === 3 && hasNextChapter && onRequestNextChapter) {
+        onRequestNextChapter();
+        return;
+      }
       const nextStep = ((frame.stepIndex + 1) % 4) as 0 | 1 | 2 | 3;
       jumpToStep(nextStep);
       return;
@@ -225,9 +285,28 @@ export function PlaybookBoard2D({
     onPersistCheckpoint?.(0, 0);
   };
 
-  const handleStepDelta = (delta: -1 | 1) => {
-    const next = Math.max(0, Math.min(3, frame.stepIndex + delta)) as 0 | 1 | 2 | 3;
-    jumpToStep(next);
+  const handlePrevStep = () => {
+    if (frame.stepIndex > 0) {
+      jumpToStep((frame.stepIndex - 1) as 0 | 1 | 2 | 3);
+      return;
+    }
+    if (hasPrevChapter && onRequestPrevChapter) {
+      setPlaying(false);
+      setWaitingReveal(false);
+      onRequestPrevChapter();
+    }
+  };
+
+  const handleNextStep = () => {
+    if (frame.stepIndex < 3) {
+      jumpToStep((frame.stepIndex + 1) as 0 | 1 | 2 | 3);
+      return;
+    }
+    if (hasNextChapter && onRequestNextChapter) {
+      setPlaying(false);
+      setWaitingReveal(false);
+      onRequestNextChapter();
+    }
   };
 
   const handleScrub = (nextMs: number) => {
@@ -256,129 +335,198 @@ export function PlaybookBoard2D({
     }
   };
 
-  // Meia-lua FIFA (raio 9.15 m a partir da marca do pênalti em 11 m)
+  const globalStepNumber = chapterMeta.stepOffset + frame.stepIndex + 1;
   const arcDy = Math.sqrt(9.15 * 9.15 - 5.5 * 5.5);
   const halfX = PLAYBOOK_PITCH_LENGTH_M / 2;
   const halfY = PLAYBOOK_PITCH_WIDTH_M / 2;
+  const canGoPrev = frame.stepIndex > 0 || hasPrevChapter;
+  const canGoNext = frame.stepIndex < 3 || hasNextChapter;
+  const isCompact = mode === "preview";
 
   return (
-    <div className="flex flex-col gap-3.5">
-      {/* Cabeçalho da prancheta */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="primary" dot>
-            Etapa {frame.stepIndex + 1} / 4
-          </Badge>
-          {scene.isReducedClip ? (
-            <Badge tone="neutral">Recorte da jogada</Badge>
-          ) : (
-            <Badge tone="neutral">Equipe completa (11×11)</Badge>
-          )}
-        </div>
-        <span className="font-mono text-xs text-[var(--color-text-muted)] tabular-nums">
-          {formatSeconds(frame.timeMs)} / {formatSeconds(totalDurationMs)}
-        </span>
-      </div>
-
-      {/* Campo 2D FIFA (105 × 68 m) com interpolação suave baseada no relógio único */}
-      <div
-        className="relative w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[#0F231A] shadow-[var(--shadow-md)] select-none"
-        style={{ aspectRatio: "105 / 68" }}
-      >
-        <svg
-          data-playbook-board="2d"
-          viewBox={`0 0 ${PLAYBOOK_PITCH_LENGTH_M} ${PLAYBOOK_PITCH_WIDTH_M}`}
-          className="block h-full w-full"
-          role="img"
-          aria-label={`Prancheta tática 2D de ${lesson.team} (${lesson.period}) — Etapa ${frame.stepIndex + 1} de 4: ${lesson.steps[frame.stepIndex]}`}
-        >
-          <defs>
-            <marker
-              id={`pb-pass-${markerId}`}
-              viewBox="0 0 10 10"
-              refX="7.5"
-              refY="5"
-              markerWidth="4.6"
-              markerHeight="4.6"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#00D1FF" />
-            </marker>
-            <marker
-              id={`pb-run-${markerId}`}
-              viewBox="0 0 10 10"
-              refX="7"
-              refY="5"
-              markerWidth="4.2"
-              markerHeight="4.2"
-              orient="auto-start-reverse"
-            >
-              <path d="M 1 1.8 L 8.2 5 L 1 8.2" fill="none" stroke="#93B4FF" strokeWidth="1.6" />
-            </marker>
-            <marker
-              id={`pb-press-${markerId}`}
-              viewBox="0 0 10 10"
-              refX="7"
-              refY="5"
-              markerWidth="4.2"
-              markerHeight="4.2"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0.5 1.8 L 8.5 5 L 0.5 8.2 z" fill="#F59E0B" />
-            </marker>
-          </defs>
-
-          {/* Faixas de gramado */}
-          {Array.from({ length: 12 }, (_, idx) => {
-            const w = PLAYBOOK_PITCH_LENGTH_M / 12;
-            return (
-              <rect
-                key={idx}
-                x={idx * w}
-                y={0}
-                width={w}
-                height={PLAYBOOK_PITCH_WIDTH_M}
-                fill={idx % 2 === 0 ? "#0F231A" : "#132C21"}
+    <div className="flex flex-col gap-2.5">
+      {/* Frame único do campo vetorial 2D + barra de controles na base (sem cobrir atletas) */}
+      <div className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-[#0A1422] shadow-[var(--shadow-md)]">
+        {/* Faixa superior discreta de contexto tático */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/8 bg-[#0C1828] px-3 py-1.5">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#93B4FF]">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  playing ? "bg-[#00D1FF]" : "bg-[#2F6BFF]"
+                }`}
+                aria-hidden="true"
               />
-            );
-          })}
+              {isCompact
+                ? `Prévia · Cap. 2 de 3 · Passo ${globalStepNumber} de 12`
+                : `Capítulo ${chapterMeta.number} de 3 · Passo ${globalStepNumber} de 12`}
+            </span>
+            {chapterTitle && (
+              <span className="hidden sm:inline text-[11px] text-[var(--color-text-secondary)] truncate">
+                · {chapterTitle}
+              </span>
+            )}
+          </div>
 
-          {/* Grade tática discreta */}
-          <g stroke="rgba(148,163,184,0.14)" strokeWidth="0.2" strokeDasharray="1.2 1.2">
-            <line x1={35} y1={0} x2={35} y2={68} />
-            <line x1={70} y1={0} x2={70} y2={68} />
-            <line x1={0} y1={13.84} x2={105} y2={13.84} />
-            <line x1={0} y1={54.16} x2={105} y2={54.16} />
-          </g>
+          <div className="flex items-center gap-2 text-[10px] font-mono text-[var(--color-text-muted)]">
+            <span>{scene.isReducedClip ? "Recorte" : "11×11"}</span>
+            <span aria-hidden="true">·</span>
+            <span>Recorte tático ilustrativo</span>
+          </div>
+        </div>
 
-          {/* Marcações FIFA */}
-          <g fill="none" stroke="rgba(226,232,240,0.62)" strokeWidth="0.32">
-            <rect x={0.4} y={0.4} width={104.2} height={67.2} />
-            <line x1={halfX} y1={0.4} x2={halfX} y2={67.6} />
-            <circle cx={halfX} cy={halfY} r={9.15} />
-            <circle cx={halfX} cy={halfY} r={0.45} fill="rgba(226,232,240,0.62)" />
-            <rect x={0.4} y={halfY - 20.16} width={16.1} height={40.32} />
-            <rect x={0.4} y={halfY - 9.16} width={5.1} height={18.32} />
-            <path d={`M 16.5 ${halfY - arcDy} A 9.15 9.15 0 0 1 16.5 ${halfY + arcDy}`} />
-            <rect x={88.5} y={halfY - 20.16} width={16.1} height={40.32} />
-            <rect x={99.5} y={halfY - 9.16} width={5.1} height={18.32} />
-            <path d={`M 88.5 ${halfY - arcDy} A 9.15 9.15 0 0 0 88.5 ${halfY + arcDy}`} />
-          </g>
+        {/* Campo 2D FIFA 105×68 em azul-marinho escuro com linhas cinza-azuladas */}
+        <div
+          className="relative w-full bg-[#0B1726] select-none"
+          style={{ aspectRatio: "105 / 68" }}
+        >
+          <svg
+            data-playbook-board="2d"
+            data-chapter={chapter}
+            data-lines-visible={showLines ? "true" : "false"}
+            data-zones-visible={showZones ? "true" : "false"}
+            viewBox={`0 0 ${PLAYBOOK_PITCH_LENGTH_M} ${PLAYBOOK_PITCH_WIDTH_M}`}
+            className="block h-full w-full"
+            role="img"
+            aria-label={`Prancheta tática 2D de ${lesson.team} (${lesson.period}) — Capítulo ${chapterMeta.number} de 3, Passo ${globalStepNumber} de 12: ${descriptions[frame.stepIndex]}`}
+          >
+            <defs>
+              {/* Padrão hachurado para o setor decisivo ilustrativo */}
+              <pattern
+                id={`pb-hatch-${uid}`}
+                width="2.6"
+                height="2.6"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(42)"
+              >
+                <line
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="2.6"
+                  stroke="rgba(96, 165, 250, 0.34)"
+                  strokeWidth="0.65"
+                />
+              </pattern>
 
-          {/* Zona decisiva única da etapa + desenhos diferenciados (ocultáveis) */}
-          {showDrawings && (
-            <>
-              <g>
+              {/* Seta de CORRIDA (azul contínua) */}
+              <marker
+                id={`pb-run-${uid}`}
+                viewBox="0 0 10 10"
+                refX="7.8"
+                refY="5"
+                markerWidth="4.6"
+                markerHeight="4.6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0.5 1.3 L 9 5 L 0.5 8.7 z" fill="#3B82F6" />
+              </marker>
+
+              {/* Seta de PASSE (tracejado claro) */}
+              <marker
+                id={`pb-pass-${uid}`}
+                viewBox="0 0 10 10"
+                refX="7.5"
+                refY="5"
+                markerWidth="4.4"
+                markerHeight="4.4"
+                orient="auto-start-reverse"
+              >
+                <path
+                  d="M 1 1.6 L 8.5 5 L 1 8.4"
+                  fill="none"
+                  stroke="#E2E8F0"
+                  strokeWidth="1.65"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </marker>
+
+              {/* Sinal próprio de PRESSÃO (âmbar) */}
+              <marker
+                id={`pb-press-${uid}`}
+                viewBox="0 0 10 10"
+                refX="7.5"
+                refY="5"
+                markerWidth="4.5"
+                markerHeight="4.5"
+                orient="auto-start-reverse"
+              >
+                <path d="M 1 1.5 L 9 5 L 1 8.5 L 3.4 5 z" fill="#F59E0B" />
+              </marker>
+            </defs>
+
+            {/* Faixas sutis do campo azul-marinho escuro */}
+            {Array.from({ length: 12 }, (_, idx) => {
+              const w = PLAYBOOK_PITCH_LENGTH_M / 12;
+              return (
+                <rect
+                  key={idx}
+                  x={idx * w}
+                  y={0}
+                  width={w}
+                  height={PLAYBOOK_PITCH_WIDTH_M}
+                  fill={idx % 2 === 0 ? "#0B1726" : "#0E1D30"}
+                />
+              );
+            })}
+
+            {/* Grade tática discreta de corredores */}
+            <g
+              stroke="rgba(100, 116, 139, 0.16)"
+              strokeWidth="0.18"
+              strokeDasharray="1.1 1.2"
+            >
+              <line x1={35} y1={0} x2={35} y2={68} />
+              <line x1={70} y1={0} x2={70} y2={68} />
+              <line x1={0} y1={13.84} x2={105} y2={13.84} />
+              <line x1={0} y1={54.16} x2={105} y2={54.16} />
+            </g>
+
+            {/* Marcações FIFA em cinza azulado */}
+            <g fill="none" stroke="rgba(148, 163, 184, 0.58)" strokeWidth="0.32">
+              <rect x={0.4} y={0.4} width={104.2} height={67.2} />
+              <line x1={halfX} y1={0.4} x2={halfX} y2={67.6} />
+              <circle cx={halfX} cy={halfY} r={9.15} />
+              <circle
+                cx={halfX}
+                cy={halfY}
+                r={0.45}
+                fill="rgba(148, 163, 184, 0.65)"
+              />
+              <rect x={0.4} y={halfY - 20.16} width={16.1} height={40.32} />
+              <rect x={0.4} y={halfY - 9.16} width={5.1} height={18.32} />
+              <path
+                d={`M 16.5 ${halfY - arcDy} A 9.15 9.15 0 0 1 16.5 ${halfY + arcDy}`}
+              />
+              <rect x={88.5} y={halfY - 20.16} width={16.1} height={40.32} />
+              <rect x={99.5} y={halfY - 9.16} width={5.1} height={18.32} />
+              <path
+                d={`M 88.5 ${halfY - arcDy} A 9.15 9.15 0 0 0 88.5 ${halfY + arcDy}`}
+              />
+            </g>
+
+            {/* Camada 1 (alternável): Setor decisivo hachurado */}
+            {showZones && (
+              <g data-layer="zones">
                 <rect
                   x={frame.decisiveZone.x}
                   y={frame.decisiveZone.y}
                   width={frame.decisiveZone.width}
                   height={frame.decisiveZone.height}
                   rx={1.5}
-                  fill="rgba(0, 209, 255, 0.13)"
-                  stroke="rgba(0, 209, 255, 0.52)"
-                  strokeWidth="0.35"
-                  strokeDasharray="1.3 0.9"
+                  fill={`url(#pb-hatch-${uid})`}
+                />
+                <rect
+                  x={frame.decisiveZone.x}
+                  y={frame.decisiveZone.y}
+                  width={frame.decisiveZone.width}
+                  height={frame.decisiveZone.height}
+                  rx={1.5}
+                  fill="rgba(47, 107, 255, 0.08)"
+                  stroke="rgba(96, 165, 250, 0.58)"
+                  strokeWidth="0.34"
+                  strokeDasharray="1.4 0.9"
                 />
                 <text
                   x={Math.max(
@@ -390,324 +538,422 @@ export function PlaybookBoard2D({
                   )}
                   y={
                     frame.decisiveZone.y > 4.5
-                      ? frame.decisiveZone.y - 1.2
+                      ? frame.decisiveZone.y - 1.15
                       : frame.decisiveZone.y + 3.0
                   }
                   textAnchor="middle"
                   fill="rgba(226, 232, 240, 0.94)"
-                  fontSize="1.95"
+                  fontSize="1.9"
                   fontWeight="700"
                   fontFamily="monospace"
                   paintOrder="stroke"
-                  stroke="#0B0E14"
+                  stroke="#0B1726"
                   strokeWidth="0.65"
                 >
                   {frame.decisiveZone.label}
                 </text>
               </g>
+            )}
 
-              {frame.drawings.map((d) => {
-                const midX = (d.from.x + d.to.x) / 2;
-                const midY = (d.from.y + d.to.y) / 2 + d.curveOffsetY;
-                const pathD = `M ${d.from.x} ${d.from.y} Q ${midX} ${midY} ${d.to.x} ${d.to.y}`;
-                const isPass = d.kind === "pass";
-                const isPress = d.kind === "pressure";
-                return (
-                  <g key={d.id}>
-                    <path
-                      d={pathD}
-                      fill="none"
-                      stroke={isPass ? "#00D1FF" : isPress ? "#F59E0B" : "#93B4FF"}
-                      strokeWidth={isPass ? "0.68" : "0.52"}
-                      strokeDasharray={
-                        isPass ? undefined : isPress ? "0.9 0.9" : "1.9 1.2"
-                      }
-                      strokeLinecap="round"
-                      markerEnd={`url(#${
-                        isPass
-                          ? `pb-pass-${markerId}`
-                          : isPress
-                            ? `pb-press-${markerId}`
-                            : `pb-run-${markerId}`
-                      })`}
+            {/* Camada 2 (alternável): Linhas de corrida (azul contínua), passe (tracejado claro) e pressão (âmbar) */}
+            {showLines && (
+              <g data-layer="lines">
+                {frame.drawings.map((d) => {
+                  const midX = (d.from.x + d.to.x) / 2;
+                  const midY = (d.from.y + d.to.y) / 2 + d.curveOffsetY;
+                  const pathD = `M ${d.from.x} ${d.from.y} Q ${midX} ${midY} ${d.to.x} ${d.to.y}`;
+                  const isPass = d.kind === "pass";
+                  const isPress = d.kind === "pressure";
+                  return (
+                    <g key={d.id}>
+                      <path
+                        d={pathD}
+                        fill="none"
+                        stroke={
+                          isPass
+                            ? "#E2E8F0"
+                            : isPress
+                              ? "#F59E0B"
+                              : "#3B82F6"
+                        }
+                        strokeWidth={isPass ? "0.56" : isPress ? "0.58" : "0.66"}
+                        strokeDasharray={
+                          isPass
+                            ? "2.0 1.25"
+                            : isPress
+                              ? "0.8 1.0"
+                              : undefined
+                        }
+                        strokeLinecap="round"
+                        markerEnd={`url(#${
+                          isPass
+                            ? `pb-pass-${uid}`
+                            : isPress
+                              ? `pb-press-${uid}`
+                              : `pb-run-${uid}`
+                        })`}
+                      />
+                      {isPress && (
+                        <circle
+                          cx={d.to.x}
+                          cy={d.to.y}
+                          r="2.9"
+                          fill="none"
+                          stroke="rgba(245, 158, 11, 0.45)"
+                          strokeWidth="0.28"
+                          strokeDasharray="0.9 0.7"
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            )}
+
+            {/* Jogadores numerados com alto contraste (forma + borda além da cor) */}
+            {frame.actors.map(({ actor, x, y, hasBall }) => {
+              const isHome = actor.side === "home";
+              const fill =
+                actor.role === "gk"
+                  ? isHome
+                    ? "#F59E0B"
+                    : "#475569"
+                  : isHome
+                    ? scene.homeColor
+                    : "#1E293B";
+              const textColor =
+                fill === "#E2E8F0" || fill === "#00D1FF" || fill === "#F59E0B"
+                  ? "#0B0E14"
+                  : "#FFFFFF";
+
+              return (
+                <g key={actor.id} transform={`translate(${x}, ${y})`}>
+                  {hasBall && (
+                    <circle
+                      r="3.2"
+                      fill="rgba(0, 209, 255, 0.2)"
+                      stroke="#00D1FF"
+                      strokeWidth="0.32"
                     />
-                  </g>
+                  )}
+                  {isHome ? (
+                    <circle
+                      r="2.25"
+                      fill={fill}
+                      stroke="#F8FAFC"
+                      strokeWidth="0.36"
+                    />
+                  ) : (
+                    <>
+                      <circle
+                        r="2.15"
+                        fill={fill}
+                        stroke="#CBD5E1"
+                        strokeWidth="0.4"
+                      />
+                      <circle
+                        r="1.52"
+                        fill="none"
+                        stroke="rgba(226,232,240,0.34)"
+                        strokeWidth="0.18"
+                      />
+                    </>
+                  )}
+                  <text
+                    y="0.72"
+                    textAnchor="middle"
+                    fill={textColor}
+                    fontSize="1.82"
+                    fontWeight="700"
+                    fontFamily="monospace"
+                  >
+                    {actor.number}
+                  </text>
+                  {actor.label && (
+                    <text
+                      y={y > 57.5 ? -3.2 : 4.15}
+                      textAnchor="middle"
+                      fill="#F1F5F9"
+                      fontSize="1.8"
+                      fontWeight="600"
+                      fontFamily="sans-serif"
+                      paintOrder="stroke"
+                      stroke="#0B1726"
+                      strokeWidth="0.6"
+                    >
+                      {actor.label}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+
+            {/* Bola física distinta */}
+            <g transform={`translate(${frame.ball.x}, ${frame.ball.y})`}>
+              <circle r="1.55" fill="rgba(0, 209, 255, 0.3)" />
+              <circle
+                r="0.98"
+                fill="#FFFFFF"
+                stroke="#0B0E14"
+                strokeWidth="0.28"
+              />
+            </g>
+          </svg>
+
+          {/* Pausa opcional de leitura antes da 4ª etapa no modo estudo */}
+          {waitingReveal && (
+            <div
+              role="status"
+              className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-[var(--color-accent-border)] bg-[rgba(11,14,20,0.94)] px-3.5 py-2.5 shadow-[var(--shadow-lg)] supports-[backdrop-filter]:backdrop-blur-[10px]"
+            >
+              <div className="flex items-start gap-2 min-w-0">
+                <HelpCircle
+                  className="h-4 w-4 text-[var(--color-accent)] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-xs sm:text-sm font-semibold text-[var(--color-text-primary)]">
+                    O que você faria agora?
+                  </p>
+                  <p className="text-[11px] text-[var(--color-text-secondary)]">
+                    Observe os espaços antes de revelar o último passo deste recorte.
+                  </p>
+                </div>
+              </div>
+              <Button variant="primary" size="sm" onClick={handleRevealSolution}>
+                Revelar passo {chapterMeta.stepOffset + 4}
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* Barra única junto à base do campo sem cobrir jogadores */}
+        <div
+          className={`flex flex-col border-t border-white/10 bg-[#0D1624] px-3 ${
+            isCompact ? "gap-1.5 py-2" : "gap-2 py-2.5"
+          }`}
+        >
+          {/* Explicação sincronizada do passo corrente + aviso de transição de capítulo */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <p className="text-xs sm:text-[13px] font-medium text-[var(--color-text-primary)] leading-snug">
+              <span className="font-mono text-[11px] font-semibold text-[#60A5FA] mr-1.5">
+                {String(globalStepNumber).padStart(2, "0")}.
+              </span>
+              {descriptions[frame.stepIndex]}
+            </p>
+            <span className="font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums shrink-0">
+              {formatSeconds(frame.timeMs)} / {formatSeconds(totalDurationMs)}
+            </span>
+          </div>
+
+          {transitionNotice && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="rounded-[var(--radius-sm)] border border-[var(--color-primary-border)] bg-[var(--color-primary-soft)] px-2.5 py-1 text-[11px] text-[var(--color-text-primary)]"
+            >
+              {transitionNotice}
+            </p>
+          )}
+
+          {reducedMotion && (
+            <p className="font-mono text-[10px] text-[var(--color-text-muted)]">
+              Movimento reduzido ativo (avanço discreto por passo)
+            </p>
+          )}
+
+          {/* Scrubber contínuo + 4 botões de passo local */}
+          <div className="flex items-center gap-2">
+            <input
+              type="range"
+              min={0}
+              max={totalDurationMs}
+              step={50}
+              value={Math.round(frame.timeMs)}
+              aria-label="Linha do tempo da animação tática 2D"
+              onChange={(e) => handleScrub(Number(e.target.value))}
+              onMouseUp={handleScrubCommit}
+              onTouchEnd={handleScrubCommit}
+              onKeyUp={handleScrubCommit}
+              className="h-1.5 flex-1 cursor-pointer accent-[#2F6BFF]"
+            />
+            <div className="flex items-center gap-1" role="group" aria-label="Passos deste capítulo">
+              {([0, 1, 2, 3] as const).map((idx) => {
+                const active = frame.stepIndex === idx;
+                const stepNum = chapterMeta.stepOffset + idx + 1;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => jumpToStep(idx)}
+                    aria-pressed={active}
+                    aria-label={`Ir para passo ${stepNum}`}
+                    className={`min-h-[32px] min-w-[30px] rounded-[var(--radius-sm)] border px-1.5 font-mono text-[11px] transition-colors cursor-pointer ${
+                      active
+                        ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.22)] text-white font-semibold"
+                        : "border-white/10 bg-[#0B111C] text-[var(--color-text-secondary)] hover:text-white"
+                    }`}
+                  >
+                    {String(stepNum).padStart(2, "0")}
+                  </button>
                 );
               })}
-            </>
-          )}
-
-          {/* Jogadores de ambos os lados (formas e bordas distintas além da cor) */}
-          {frame.actors.map(({ actor, x, y, hasBall }) => {
-            const isHome = actor.side === "home";
-            const fill =
-              actor.role === "gk"
-                ? isHome
-                  ? "#F59E0B"
-                  : "#475569"
-                : isHome
-                  ? scene.homeColor
-                  : "#1E293B";
-            const textColor =
-              fill === "#E2E8F0" || fill === "#00D1FF" || fill === "#F59E0B"
-                ? "#0B0E14"
-                : "#FFFFFF";
-
-            return (
-              <g key={actor.id} transform={`translate(${x}, ${y})`}>
-                {hasBall && (
-                  <circle
-                    r="3.2"
-                    fill="rgba(0, 209, 255, 0.22)"
-                    stroke="#00D1FF"
-                    strokeWidth="0.3"
-                  />
-                )}
-                {isHome ? (
-                  <circle
-                    r="2.25"
-                    fill={fill}
-                    stroke="#F8FAFC"
-                    strokeWidth="0.35"
-                  />
-                ) : (
-                  <>
-                    <circle
-                      r="2.15"
-                      fill={fill}
-                      stroke="#E2E8F0"
-                      strokeWidth="0.4"
-                    />
-                    <circle
-                      r="1.55"
-                      fill="none"
-                      stroke="rgba(226,232,240,0.35)"
-                      strokeWidth="0.18"
-                    />
-                  </>
-                )}
-                <text
-                  y="0.75"
-                  textAnchor="middle"
-                  fill={textColor}
-                  fontSize="1.85"
-                  fontWeight="700"
-                  fontFamily="monospace"
-                >
-                  {actor.number}
-                </text>
-                {actor.label && (
-                  <text
-                    y={y > 57.5 ? -3.2 : 4.15}
-                    textAnchor="middle"
-                    fill="#F1F5F9"
-                    fontSize="1.85"
-                    fontWeight="600"
-                    fontFamily="sans-serif"
-                    paintOrder="stroke"
-                    stroke="#0B0E14"
-                    strokeWidth="0.58"
-                  >
-                    {actor.label}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-
-          {/* Bola física animada */}
-          <g transform={`translate(${frame.ball.x}, ${frame.ball.y})`}>
-            <circle r="1.45" fill="rgba(0, 209, 255, 0.28)" />
-            <circle r="0.92" fill="#FFFFFF" stroke="#0B0E14" strokeWidth="0.26" />
-          </g>
-        </svg>
-
-        {/* Pausa opcional de leitura antes da 4ª etapa ("O que você faria agora?") */}
-        {waitingReveal && (
-          <div
-            role="status"
-            className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-accent-border)] bg-[rgba(11,14,20,0.92)] px-4 py-3 shadow-[var(--shadow-lg)] supports-[backdrop-filter]:backdrop-blur-[10px]"
-          >
-            <div className="flex items-start gap-2.5 min-w-0">
-              <HelpCircle className="h-4 w-4 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-semibold text-[var(--color-text-primary)]">
-                  O que você faria agora?
-                </p>
-                <p className="text-xs text-[var(--color-text-secondary)]">
-                  Observe os espaços abertos na prancheta antes de ver a solução.
-                </p>
-              </div>
             </div>
-            <Button variant="primary" size="sm" onClick={handleRevealSolution}>
-              Revelar 4ª etapa
-            </Button>
           </div>
-        )}
-      </div>
 
-      {/* Explicação sincronizada da etapa corrente */}
-      <div className="rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] uppercase tracking-[var(--tracking-wide)] text-[var(--color-primary-text)]">
-            Etapa {frame.stepIndex + 1} de 4 · {frame.decisiveZone.label}
-          </span>
-          {reducedMotion && (
-            <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
-              Movimento reduzido (avanço discreto)
-            </span>
-          )}
-        </div>
-        <p className="mt-1 text-sm sm:text-base font-medium text-[var(--color-text-primary)] leading-relaxed">
-          {lesson.steps[frame.stepIndex]}
-        </p>
-      </div>
+          {/* Controles unificados na barra inferior (toque >= 44px no celular) */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                variant={playing ? "secondary" : "primary"}
+                size="sm"
+                className="min-h-[44px] sm:min-h-[36px] px-3.5"
+                leftIcon={
+                  playing ? (
+                    <Pause className="h-3.5 w-3.5" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )
+                }
+                onClick={handleTogglePlay}
+              >
+                {reducedMotion
+                  ? "Próximo estado"
+                  : playing
+                    ? "Pausar"
+                    : waitingReveal
+                      ? "Revelar"
+                      : "Reproduzir"}
+              </Button>
 
-      {/* Linha do tempo arrastável */}
-      <div className="flex flex-col gap-1.5">
-        <input
-          type="range"
-          min={0}
-          max={totalDurationMs}
-          step={50}
-          value={Math.round(frame.timeMs)}
-          aria-label="Linha do tempo da animação tática 2D"
-          onChange={(e) => handleScrub(Number(e.target.value))}
-          onMouseUp={handleScrubCommit}
-          onTouchEnd={handleScrubCommit}
-          onKeyUp={handleScrubCommit}
-          className="h-2 w-full cursor-pointer accent-[var(--color-primary)]"
-        />
-        <div className="grid grid-cols-4 gap-1.5">
-          {([0, 1, 2, 3] as const).map((idx) => {
-            const active = frame.stepIndex === idx;
-            return (
               <button
-                key={idx}
                 type="button"
-                onClick={() => jumpToStep(idx)}
-                aria-pressed={active}
-                className={`min-h-[36px] rounded-[var(--radius-sm)] border font-mono text-xs transition-colors cursor-pointer ${
-                  active
-                    ? "border-[var(--color-primary-border)] bg-[var(--color-primary-soft)] text-[var(--color-text-primary)] font-semibold"
-                    : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                aria-label="Passo anterior"
+                disabled={!canGoPrev}
+                onClick={handlePrevStep}
+                className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[#131822] text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-border-strong)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                aria-label="Próximo passo"
+                disabled={!canGoNext}
+                onClick={handleNextStep}
+                className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[#131822] text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-border-strong)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                aria-label="Reiniciar capítulo"
+                onClick={handleRestart}
+                className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[#131822] text-[var(--color-text-secondary)] hover:text-white transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {/* Velocidade compacta */}
+              <div
+                role="group"
+                aria-label="Velocidade da reprodução"
+                className="inline-flex rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[#0B111C] p-0.5"
+              >
+                {(
+                  [
+                    { value: "0.5", label: "0,5×" },
+                    { value: "1", label: "1×" },
+                    { value: "1.5", label: "1,5×" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={speed === opt.value}
+                    onClick={() => setSpeed(opt.value)}
+                    className={`min-h-[36px] sm:min-h-[28px] px-2 rounded-[6px] font-mono text-[11px] transition-colors cursor-pointer ${
+                      speed === opt.value
+                        ? "bg-[#2F6BFF] text-white font-semibold"
+                        : "text-[var(--color-text-secondary)] hover:text-white"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Alternância de linhas e zonas */}
+              <button
+                type="button"
+                aria-pressed={showLines}
+                onClick={() => setShowLines((v) => !v)}
+                className={`inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1 rounded-[var(--radius-md)] border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                  showLines
+                    ? "border-[var(--color-primary-border)] bg-[var(--color-primary-soft)] text-[var(--color-text-primary)]"
+                    : "border-[var(--color-border-subtle)] bg-[#131822] text-[var(--color-text-muted)]"
                 }`}
               >
-                Etapa {idx + 1}
+                <Route className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Linhas</span>
               </button>
-            );
-          })}
+
+              <button
+                type="button"
+                aria-pressed={showZones}
+                onClick={() => setShowZones((v) => !v)}
+                className={`inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1 rounded-[var(--radius-md)] border px-2.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                  showZones
+                    ? "border-[var(--color-primary-border)] bg-[var(--color-primary-soft)] text-[var(--color-text-primary)]"
+                    : "border-[var(--color-border-subtle)] bg-[#131822] text-[var(--color-text-muted)]"
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Zonas</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Legenda curta (corrida azul contínua, passe tracejado claro, pressão âmbar, setor hachurado) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-1.5 text-[10px] text-[var(--color-text-secondary)]">
+            <div className="flex flex-wrap items-center gap-3 font-mono">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-0.5 w-4 bg-[#3B82F6]" />
+                <span>Corrida</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#E2E8F0]" />
+                <span>Passe</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-0.5 w-4 border-t-2 border-dotted border-[#F59E0B]" />
+                <span>Pressão</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-2.5 w-3.5 rounded-[2px] border border-dashed border-[#60A5FA]/70 bg-[#2F6BFF]/20" />
+                <span>Setor</span>
+              </span>
+            </div>
+
+            {mode === "study" && (
+              <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px]">
+                <input
+                  type="checkbox"
+                  checked={pauseBeforeSolution}
+                  onChange={(e) => {
+                    setPauseBeforeSolution(e.target.checked);
+                    if (!e.target.checked) setWaitingReveal(false);
+                  }}
+                  className="accent-[#2F6BFF]"
+                />
+                <span>Pausar antes do passo {chapterMeta.stepOffset + 4}</span>
+              </label>
+            )}
+          </div>
         </div>
-      </div>
-
-      {/* Controles principais ao alcance do polegar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            variant={playing ? "secondary" : "primary"}
-            size="md"
-            leftIcon={
-              playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />
-            }
-            onClick={handleTogglePlay}
-          >
-            {reducedMotion
-              ? "Próximo estado"
-              : playing
-                ? "Pausar"
-                : waitingReveal
-                  ? "Revelar"
-                  : "Reproduzir"}
-          </Button>
-
-          <Button
-            variant="secondary"
-            size="md"
-            aria-label="Voltar uma etapa"
-            disabled={frame.stepIndex === 0}
-            onClick={() => handleStepDelta(-1)}
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="secondary"
-            size="md"
-            aria-label="Avançar uma etapa"
-            disabled={frame.stepIndex === 3}
-            onClick={() => handleStepDelta(1)}
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="md"
-            leftIcon={<RotateCcw className="h-4 w-4" />}
-            onClick={handleRestart}
-          >
-            Reiniciar
-          </Button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <SegmentedControl
-            ariaLabel="Velocidade da reprodução"
-            value={speed}
-            onChange={setSpeed}
-            options={[
-              { value: "0.5", label: "0,5×" },
-              { value: "1", label: "1×" },
-              { value: "1.5", label: "1,5×" },
-            ]}
-          />
-
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-pressed={!showDrawings}
-            leftIcon={
-              showDrawings ? (
-                <EyeOff className="h-3.5 w-3.5" />
-              ) : (
-                <Eye className="h-3.5 w-3.5" />
-              )
-            }
-            onClick={() => setShowDrawings((v) => !v)}
-          >
-            {showDrawings ? "Ocultar desenhos" : "Mostrar desenhos"}
-          </Button>
-        </div>
-      </div>
-
-      {/* Legenda diferenciada (forma + traço + cor) e opção de pausa de leitura */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border-subtle)] pt-2.5 text-[11px] text-[var(--color-text-secondary)]">
-        <div className="flex flex-wrap items-center gap-3 font-mono">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-5 bg-[#00D1FF]" />
-            <span>Passe</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-[#93B4FF]" />
-            <span>Deslocamento</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-5 border-t-2 border-dotted border-[#F59E0B]" />
-            <span>Pressão/Reação</span>
-          </span>
-        </div>
-
-        <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs">
-          <input
-            type="checkbox"
-            checked={pauseBeforeSolution}
-            onChange={(e) => {
-              setPauseBeforeSolution(e.target.checked);
-              if (!e.target.checked) setWaitingReveal(false);
-            }}
-            className="accent-[var(--color-primary)]"
-          />
-          <span>Pausar antes da 4ª etapa</span>
-        </label>
       </div>
     </div>
   );

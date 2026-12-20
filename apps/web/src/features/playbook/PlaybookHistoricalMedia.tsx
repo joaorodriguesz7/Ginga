@@ -1,0 +1,113 @@
+"use client";
+
+import * as React from "react";
+import type { PlaybookVerifiedPhoto } from "@ginga/contracts";
+
+export interface PlaybookHistoricalMediaProps {
+  photo: PlaybookVerifiedPhoto | null;
+  team: string;
+  period: string;
+  formation: string;
+  compact?: boolean;
+}
+
+/**
+ * Exibe fotografia histórica local verificada em P&B com ponto focal por foto
+ * (preservando rostos) e fallback editorial tipográfico do ano quando a foto
+ * estiver pendente ou falhar no carregamento.
+ */
+export function PlaybookHistoricalMedia({
+  photo,
+  team,
+  period,
+  formation,
+  compact = false,
+}: PlaybookHistoricalMediaProps) {
+  const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+  const canShowImage = Boolean(photo && failedSrc !== photo.src);
+
+  if (canShowImage && photo) {
+    return (
+      <figure className="flex flex-col gap-1">
+        <div
+          className={`relative w-full overflow-hidden rounded-[var(--radius-md)] border border-white/12 bg-[#0E1522] ${
+            compact ? "aspect-[16/9]" : "aspect-[16/10]"
+          }`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photo.src}
+            srcSet={`${photo.srcSm} 480w, ${photo.src} 840w`}
+            sizes="(max-width: 767px) 92vw, (max-width: 1100px) 38vw, 310px"
+            width={photo.width}
+            height={photo.height}
+            alt={photo.alt}
+            loading="eager"
+            decoding="async"
+            onError={() => setFailedSrc(photo.src)}
+            style={{ objectPosition: photo.focalPoint }}
+            className="h-full w-full object-cover grayscale contrast-[1.06]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0E14]/60 via-transparent to-transparent"
+          />
+        </div>
+        <figcaption className="flex items-center justify-between gap-2 text-[10px] text-[var(--color-text-muted)] leading-tight">
+          <span className="truncate" title={photo.caption}>
+            {photo.caption}
+          </span>
+          <a
+            href={photo.licenseUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 font-mono text-[9px] text-[var(--color-text-secondary)] hover:text-white underline-offset-2 hover:underline"
+            title={`${photo.author} · ${photo.license}`}
+          >
+            {photo.license}
+          </a>
+        </figcaption>
+      </figure>
+    );
+  }
+
+  return (
+    <div
+      data-photo-fallback="typographic"
+      className={`relative flex w-full flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-gradient-to-br from-[#111928] via-[#0D1524] to-[#0A101B] p-3 ${
+        compact ? "aspect-[16/9]" : "aspect-[16/10]"
+      }`}
+    >
+      {/* Linhas geométricas discretas de prancheta */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 160 100"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
+      >
+        <g fill="none" stroke="#64748B" strokeWidth="0.6">
+          <rect x="6" y="6" width="148" height="88" />
+          <line x1="80" y1="6" x2="80" y2="94" />
+          <circle cx="80" cy="50" r="16" />
+        </g>
+      </svg>
+
+      <div className="relative z-10 flex items-center justify-between gap-2">
+        <span className="font-mono text-[10px] uppercase tracking-[var(--tracking-widest)] text-[#60A5FA]">
+          {team}
+        </span>
+        <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--color-text-muted)]">
+          Acervo 2D
+        </span>
+      </div>
+
+      <div className="relative z-10">
+        <p className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums leading-none">
+          {period}
+        </p>
+        <p className="mt-1 text-[11px] text-[var(--color-text-secondary)] truncate">
+          {formation}
+        </p>
+      </div>
+    </div>
+  );
+}
