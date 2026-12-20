@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { CompeticoesEntryView } from "@/features/competicoes/CompeticoesEntryView";
+import { CompeticoesWorkspace } from "@/features/competicoes/CompeticoesWorkspace";
 
 export const metadata: Metadata = {
   title: "Competições",
   description:
-    "Organização mobile-first de peladas amadoras em formatos 5+1 e 6+1, reservas, rodízio justo e placar à beira do campo.",
+    "Pelada rápida mobile-first: sorteio 5+1 e 6+1, 15/16/17 jogadores, empréstimos temporários, rodízio justo, cronômetro e placar ao vivo.",
 };
 
 export default function CompeticoesPage() {
-  return <CompeticoesEntryView />;
+  return <CompeticoesWorkspace />;
 }
