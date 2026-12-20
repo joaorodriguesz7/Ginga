@@ -60,7 +60,24 @@ Todas as 10 regras possuem testes automatizados em [`packages/domain/tests/visio
 
 ---
 
-## 4. Integração Futura com o Motor Python Local
+## 4. Arquitetura Implementada na Fase 5 (Modo 01 · Vídeo e Motor Python Local)
 
-- **Fases 5 e 6**: o motor Python em `services/vision-engine/` (evoluído de `poc/vision/`) executará de forma assíncrona local em loopback (`127.0.0.1`), reutilizando `RF-DETR Small (MPS)`, `ByteTrack`, `CIELAB`, `OpenCV` e `Pydantic`.
-- **Memória e segurança**: limite explícito de processamento por clipe/momento para proteger os 8 GiB unificados do Apple M1; nenhum vídeo enviado à nuvem; nenhum serviço aberto indiscriminadamente à rede local.
+### 4.1 Bloco A — Editor Manual Offline (`apps/web/src/features/vision/` e `apps/web/src/lib/vision/`)
+- **Sem dependência do motor Python**: o usuário abre diretamente um vídeo local (`File` + Object URL revogada na troca/desmontagem), sem upload externo e sem Three.js/WebGL no bundle.
+- **Precisão temporal honesta**: combina `requestVideoFrameCallback` com inspeção leve de `moov/mdhd/stts` (`mp4Timing.ts`) sem bufferizar quadros; quando o vídeo é VFR ou não indexado, sinaliza precisão aproximada e nunca inventa `frame_index`.
+- **Geometria e overlay**: `VideoAnnotationCanvas.tsx` alinha um SVG isotrópico estritamente ao retângulo útil do vídeo (`computeUsefulVideoRect`, excluindo barras pretas *letterbox*/*pillarbox*), salvando coordenadas normalizadas `[0..1]` + dimensões originais.
+- **Persistência local com verificação de identidade**: IndexedDB (`ginga-vision-mode1` v1 + fallback em memória) salva apenas metadados, anotações, revisões 2D e impressão digital SHA-256 (`clipFingerprint.ts`). Na reabertura, recusa arquivos diferentes.
+
+### 4.2 Bloco B — Motor Local Opcional (`services/vision-engine/`) e Contrato `v1.2.0`
+- **Isolamento total**: serviço independente de `poc/` em runtime e nunca importado em `apps/web/` ou executado em serverless.
+- **Segurança loopback (`127.0.0.1`)**:
+  - Bind exclusivo em `127.0.0.1:8765`, validação de `Host` (anti-DNS-rebinding), allowlist exata de `Origin` (sem wildcard `*`) e token efêmero de sessão obrigatório em `X-Ginga-Session-Token` (verificado por `hmac.compare_digest` e mantido apenas em memória no navegador).
+  - Nenhuma leitura de caminho arbitrário informado pelo cliente; validação de magic bytes, tamanho (`16 MiB` momento / `256 MiB` trecho), dimensões e duração máxima de trecho (`15 s`); remoção garantida de arquivos temporários em `finally`; zero log de mídia ou segredos.
+- **Contratos `v1.2.0` (`packages/contracts/src/vision-mode1.ts` ↔ `services/vision-engine/src/ginga_vision_engine/contracts.py`)**:
+  - Separação rígida 2D vs. campo (m): toda detecção assistida no Modo 01 carrega `position_pitch_m: null` e `position_source: "unavailable"`.
+  - Carregamento preguiçoso do RF-DETR Small (Apache-2.0, MPS com fallback CPU) sob demanda; ausência de pesos coloca o motor em `degraded` (`capabilities.detect_moment: false`), sem downloads ocultos e sem inutilizar o editor manual.
+  - Concorrência limitada a 1 job ativo (`HTTP 409`), leitura incremental quadro a quadro, cancelamento cooperativo, `track_id: null` aceito em momento pontual/quadro zero, `missing_observations` explícito em oclusões e reinício completo do ByteTrack com novo `camera_shot_id` em cortes de câmera.
+  - Revisão humana 2D (`VisionAssistancePanel.tsx` + `applyDetection2DReview`) preserva a saída bruta (`assisted_raw`) e grava histórico de auditoria (`correction_history_2d`) pronto para a evolução do Modo 02 na Fase 6.
+
+### 4.3 Próxima Evolução (Fase 6)
+- Os modos `02 · Campo 3D` e `03 · Simulação` permanecem claramente identificados na interface como escopo da Fase 6, aproveitando diretamente `clip_id`, `camera_shot_id`, `moment_id`, `timestamp_ms`, `frame_index` confirmado e detecções 2D revisadas preservados pelo Modo 01.
