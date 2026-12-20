@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { AppShell } from "@/components/shell/AppShell";
+import { isDesignLabEnabled } from "@/lib/env";
 import { AppProviders } from "./providers";
 import "./globals.css";
 
@@ -16,9 +18,21 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "GINGA — Da várzea à prancheta: inteligência para quem vive o jogo",
+  title: {
+    default: "GINGA — Da várzea à prancheta",
+    template: "%s — GINGA",
+  },
   description:
-    "Plataforma brasileira de tecnologia esportiva dedicada ao futebol: Competições amadoras mobile-first, análise tática assistida no Vision e biblioteca 2D no Playbook.",
+    "Da várzea à prancheta: inteligência para quem vive o jogo. Plataforma brasileira de tecnologia esportiva para Competições amadoras, análise tática no Vision e estudo 2D no Playbook.",
+  applicationName: "GINGA",
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "GINGA",
+    title: "GINGA — Da várzea à prancheta",
+    description:
+      "Inteligência para quem vive o jogo: Competições amadoras, análise tática assistida no Vision e biblioteca 2D no Playbook.",
+  },
 };
 
 export const viewport: Viewport = {
@@ -31,6 +45,8 @@ export const viewport: Viewport = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const showDesignLabLink = isDesignLabEnabled();
+
   return (
     <html
       lang="pt-BR"
@@ -45,7 +61,9 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <AppProviders>{children}</AppProviders>
+        <AppProviders>
+          <AppShell showDesignLabLink={showDesignLabLink}>{children}</AppShell>
+        </AppProviders>
       </body>
     </html>
   );
