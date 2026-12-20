@@ -1,0 +1,631 @@
+{
+  "version": 1,
+  "language": "pt-BR",
+  "scope": [
+    1970,
+    2026
+  ],
+  "editorialNote": "Seleção editorial. As quatro etapas de cada aula são ilustrações táticas autorais inspiradas no modelo, sem pretensão de reproduzir lances ou coordenadas reais. As fontes documentam contexto, equipes ou princípios. A ordem do Brasileirão é um ranking editorial. Modelos mundiais em ordem de referência histórica.",
+  "lessons": [
+    {
+      "slug": "brasil-1970",
+      "collection": "world",
+      "team": "Brasil",
+      "period": "1970",
+      "coach": "Mário Zagallo",
+      "title": "O lateral que chega por último",
+      "phase": "ataque",
+      "question": "Como abrir a direita sem manter um ponta na linha lateral?",
+      "steps": [
+        "A troca de passes concentra a defesa à esquerda.",
+        "Jairzinho se aproxima do centro e prende o lateral.",
+        "Pelé recebe por dentro e atrasa o passe por um instante.",
+        "Carlos Alberto chega livre pela direita para finalizar."
+      ],
+      "risk": "Sem cobertura, o avanço do lateral abre o corredor para o contra-ataque.",
+      "sources": [
+        "https://learning.coachesvoice.com/cv/mario-zagallo-brazil-tactics-pele-ronaldo-world-cup/",
+        "https://www.fifa.com/pt/tournaments/mens/worldcup/articles/brasil-italia-final-copa-mundo-1970"
+      ]
+    },
+    {
+      "slug": "holanda-1974",
+      "collection": "world",
+      "team": "Holanda",
+      "period": "1974",
+      "coach": "Rinus Michels",
+      "title": "Futebol total e troca de funções",
+      "phase": "ataque",
+      "question": "Quem ocupa o espaço quando o centroavante abandona a área?",
+      "steps": [
+        "O atacante central recua em direção à bola.",
+        "O zagueiro dá um passo à frente para acompanhá-lo.",
+        "Um meia ataca o espaço livre e o ponta sustenta a largura.",
+        "O passe encontra o meia enquanto outro jogador recompõe o meio."
+      ],
+      "risk": "Se ninguém preencher a zona abandonada, a equipe perde profundidade.",
+      "sources": [
+        "https://inside.fifa.com/en/news/the-watchmaker-behind-the-clockwork-oranje"
+      ]
+    },
+    {
+      "slug": "brasil-1982",
+      "collection": "world",
+      "team": "Brasil",
+      "period": "1982",
+      "coach": "Telê Santana",
+      "title": "Liberdade coordenada dos meias",
+      "phase": "ataque",
+      "question": "Como vários criadores dividem o mesmo setor?",
+      "steps": [
+        "Sócrates se aproxima de Zico para a tabela.",
+        "Zico sai do centro e arrasta o marcador.",
+        "Falcão avança no espaço que ficou livre.",
+        "A devolução encontra quem vem de trás, de frente para a área."
+      ],
+      "risk": "Muitos jogadores à frente da bola dificultam a reação à perda.",
+      "sources": [
+        "https://www.holdingmidfield.com/retrospective-brazil-2-3-italy-1982/"
+      ]
+    },
+    {
+      "slug": "argentina-1986",
+      "collection": "world",
+      "team": "Argentina",
+      "period": "1986",
+      "coach": "Carlos Bilardo",
+      "title": "O líbero como cobertura",
+      "phase": "defesa",
+      "question": "Como liberar os alas e proteger a última linha?",
+      "steps": [
+        "Dois defensores acompanham os atacantes rivais.",
+        "Brown se posiciona alguns metros atrás para cobrir a dupla.",
+        "O ala pressiona o portador e força a bola para dentro.",
+        "O líbero intercepta o passe em profundidade e procura o meia livre."
+      ],
+      "risk": "Se os marcadores forem arrastados para longe, sobra espaço demais para o líbero.",
+      "sources": [
+        "https://www.holdingmidfield.com/bilardismo-argentina-at-the-1986-world-cup/"
+      ]
+    },
+    {
+      "slug": "dynamo-1986",
+      "collection": "world",
+      "team": "Dynamo Kyiv",
+      "period": "1986",
+      "coach": "Valeriy Lobanovskyi",
+      "title": "Transição coletiva em velocidade",
+      "phase": "transicao",
+      "question": "Como transformar uma recuperação em ataque de vários jogadores?",
+      "steps": [
+        "O bloco encurta o campo no lado da bola.",
+        "Um meio-campista intercepta e encontra apoio de primeira.",
+        "Três jogadores disparam em corredores diferentes.",
+        "O condutor fixa o último defensor e libera o companheiro externo."
+      ],
+      "risk": "Uma saída imprecisa deixa vários corredores sem proteção.",
+      "sources": [
+        "https://fcdynamo.com/en/news/world_soccer_o_velikoy_komande_kievskogo_dinamo_1986_goda"
+      ]
+    },
+    {
+      "slug": "milan-sacchi",
+      "collection": "world",
+      "team": "Milan",
+      "period": "1987–1991",
+      "coach": "Arrigo Sacchi",
+      "title": "Pressão zonal em bloco curto",
+      "phase": "pressao",
+      "question": "Por que a defesa avança quando a bola se afasta do seu gol?",
+      "steps": [
+        "Um passe para trás deixa o receptor de costas para o ataque.",
+        "Os dois atacantes pressionam e fecham o passe central.",
+        "Meio e defesa avançam juntos, reduzindo a distância entre linhas.",
+        "O passe forçado entra na zona que o meio já ocupa."
+      ],
+      "risk": "Se o rival tiver tempo para lançar, pode explorar as costas da linha alta.",
+      "sources": [
+        "https://learning.coachesvoice.com/arrigo-sacchi-ac-milan-italy-coach-tactics/"
+      ]
+    },
+    {
+      "slug": "barcelona-cruyff",
+      "collection": "world",
+      "team": "Barcelona",
+      "period": "1988–1996",
+      "coach": "Johan Cruyff",
+      "title": "O losango do Dream Team",
+      "phase": "construcao",
+      "question": "Como criar uma opção livre contra dois atacantes?",
+      "steps": [
+        "Três defensores abrem a primeira linha.",
+        "A base do losango oferece apoio central e atrai um adversário.",
+        "O interior se afasta em diagonal, preservando o ângulo de passe.",
+        "O defensor livre conduz e encontra o interior além da pressão."
+      ],
+      "risk": "Uma perda com os defensores muito abertos expõe o centro.",
+      "sources": [
+        "https://figc.it/media/256232/thesis-occupying-spaces-and-positional-fluidity-ridotta.pdf#page=65"
+      ]
+    },
+    {
+      "slug": "ajax-1995",
+      "collection": "world",
+      "team": "Ajax",
+      "period": "1994–1995",
+      "coach": "Louis van Gaal",
+      "title": "Pontas abertos e atacante de segunda linha",
+      "phase": "ataque",
+      "question": "Como criar uma infiltração sem perder a largura?",
+      "steps": [
+        "Os pontas mantêm os laterais rivais afastados.",
+        "O centroavante recua para devolver um passe curto.",
+        "O meia ofensivo dispara além do centroavante.",
+        "A devolução de primeira permite o passe na corrida do meia."
+      ],
+      "risk": "Se o pivô ficar isolado, o passe central pode virar contra-ataque.",
+      "sources": [
+        "https://getfootballnewsbene.com/champions-league-1995-how-ajax-reached-football-utopia/",
+        "https://www.zerozero.pt/noticias/19-ajax-1995/983359"
+      ]
+    },
+    {
+      "slug": "united-1999",
+      "collection": "world",
+      "team": "Manchester United",
+      "period": "1998–1999",
+      "coach": "Alex Ferguson",
+      "title": "Cruzamento antecipado e dupla de ataque",
+      "phase": "ataque",
+      "question": "Por que cruzar antes de chegar à linha de fundo?",
+      "steps": [
+        "A circulação desloca a defesa para o lado oposto.",
+        "Beckham recebe aberto antes de o lateral conseguir encurtar.",
+        "Os atacantes se separam para atacar o primeiro e o segundo poste.",
+        "O cruzamento entra no intervalo entre goleiro e defesa."
+      ],
+      "risk": "Sem ocupação da sobra, o corte inicia a transição adversária.",
+      "sources": [
+        "https://www.manutd.com/en/news/david-beckham-the-assist-king-in-1998-99-champions-league"
+      ]
+    },
+    {
+      "slug": "arsenal-2004",
+      "collection": "world",
+      "team": "Arsenal",
+      "period": "2003–2004",
+      "coach": "Arsène Wenger",
+      "title": "O triângulo esquerdo dos Invencíveis",
+      "phase": "ataque",
+      "question": "O que muda quando o centroavante se desloca para a ponta?",
+      "steps": [
+        "Henry deriva para o lado esquerdo.",
+        "Pirès entra por dentro e recebe de frente.",
+        "Ashley Cole ultrapassa por fora, obrigando o lateral a escolher.",
+        "O passe para Cole libera o cruzamento rasteiro para a área."
+      ],
+      "risk": "A concentração à esquerda exige cobertura na perda.",
+      "sources": [
+        "https://footballbh.net/2017/10/13/arsenal-the-invincibles/"
+      ]
+    },
+    {
+      "slug": "barcelona-guardiola",
+      "collection": "world",
+      "team": "Barcelona",
+      "period": "2008–2012",
+      "coach": "Pep Guardiola",
+      "title": "O falso nove cria o homem livre",
+      "phase": "ataque",
+      "question": "Se o zagueiro seguir Messi, quem protege suas costas?",
+      "steps": [
+        "Os pontas começam abertos e a bola chega ao interior.",
+        "Messi recua entre as linhas para receber.",
+        "O zagueiro avança e o ponta inicia a diagonal no espaço aberto.",
+        "O passe em profundidade encontra a corrida por dentro."
+      ],
+      "risk": "Se os pontas também vierem pedir a bola, falta quem ataque a área.",
+      "sources": [
+        "https://www.uefa.com/uefachampionsleague/news/0250-0c50fb089804-d24493214576-1000--how-guardiola-made-his-mark-at-barcelona/"
+      ]
+    },
+    {
+      "slug": "inter-2010",
+      "collection": "world",
+      "team": "Inter de Milão",
+      "period": "2009–2010",
+      "coach": "José Mourinho",
+      "title": "Bloco compacto e passe de saída",
+      "phase": "transicao",
+      "question": "Como sair de uma defesa baixa sem rifar a bola?",
+      "steps": [
+        "O extremo recua e ajuda a fechar a lateral.",
+        "A defesa recupera e procura Sneijder antes do novo cerco.",
+        "Milito curva a corrida para o espaço entre lateral e zagueiro.",
+        "O passe vertical tira a bola da pressão e lança o ataque."
+      ],
+      "risk": "Com o meia bloqueado, o atacante pode ficar isolado.",
+      "sources": [
+        "https://www.uefa.com/MultimediaFiles/Download/TechnicalReport/competitions/UCL/01/54/80/62/1548062_DOWNLOAD.pdf#page=7"
+      ]
+    },
+    {
+      "slug": "espanha-2012",
+      "collection": "world",
+      "team": "Espanha",
+      "period": "2010–2012",
+      "coach": "Vicente del Bosque",
+      "title": "A posse prepara a ruptura do lateral",
+      "phase": "ataque",
+      "question": "Quem dá profundidade a uma equipe cheia de meias?",
+      "steps": [
+        "O lateral esquerdo participa do passe na saída.",
+        "A sequência por dentro atrai a marcação para o centro.",
+        "Jordi Alba acelera sem bola enquanto Xavi se orienta para a frente.",
+        "O passe encontra o lateral em diagonal, já além do meio rival."
+      ],
+      "risk": "Se a bola não sair no momento da corrida, a jogada perde a vantagem.",
+      "sources": [
+        "https://www.uefa.com/uefaeuro/history/news/0253-0d8077f73326-6bcf0a6ae918-1000--magic-moments-alba-on-2012-final-goal/",
+        "https://www.irishexaminer.com/sport/soccer/arid-30554878.html"
+      ]
+    },
+    {
+      "slug": "bayern-2013",
+      "collection": "world",
+      "team": "Bayern de Munique",
+      "period": "2012–2013",
+      "coach": "Jupp Heynckes",
+      "title": "Verticalidade pelos dois lados",
+      "phase": "transicao",
+      "question": "Quando vale inverter o lado logo depois da recuperação?",
+      "steps": [
+        "A dupla de volantes recupera com apoio próximo.",
+        "Um passe vertical encontra o meia de frente.",
+        "O ponta distante acelera enquanto o lateral oferece ultrapassagem.",
+        "A inversão cria um duelo aberto e o ponta corta para finalizar."
+      ],
+      "risk": "Se os dois laterais avançarem juntos, o primeiro passe rival ganha espaço.",
+      "sources": [
+        "https://de.uefa.com/MultimediaFiles/Download/TechnicalReport/competitions/UCL/01/99/10/90/1991090_DOWNLOAD.pdf#page=30"
+      ]
+    },
+    {
+      "slug": "atletico-2014",
+      "collection": "world",
+      "team": "Atlético de Madrid",
+      "period": "2013–2014",
+      "coach": "Diego Simeone",
+      "title": "Armadilha lateral no 4-4-2",
+      "phase": "defesa",
+      "question": "Como oferecer um passe para depois fechar a saída?",
+      "steps": [
+        "Duas linhas de quatro estreitam o centro.",
+        "O adversário encontra o lateral aparentemente livre.",
+        "O meia externo salta, o volante cobre e o atacante corta o retorno.",
+        "O receptor fica preso entre a linha lateral e o bloco."
+      ],
+      "risk": "Uma inversão rápida pode encontrar o extremo oposto desmarcado.",
+      "sources": [
+        "https://learning.coachesvoice.com/atletico-madrid-diego-simeone-la-liga-real-madrid/"
+      ]
+    },
+    {
+      "slug": "liverpool-klopp",
+      "collection": "world",
+      "team": "Liverpool",
+      "period": "2018–2020",
+      "coach": "Jürgen Klopp",
+      "title": "Gegenpressing após a perda",
+      "phase": "pressao",
+      "question": "Qual é a primeira ação dos jogadores que acabaram de perder a bola?",
+      "steps": [
+        "Um passe é cortado no terço ofensivo.",
+        "O jogador mais próximo pressiona o novo portador.",
+        "Dois apoios bloqueiam passes curtos e o volante protege a saída longa.",
+        "A recuperação alta permite finalizar antes da reorganização rival."
+      ],
+      "risk": "Se o primeiro cerco for superado, o adversário ataca um campo aberto.",
+      "sources": [
+        "https://www.premierleague.com/en/news/1697253/1000",
+        "https://learning.coachesvoice.com/cv/jurgen-klopp-tactics-liverpool/"
+      ]
+    },
+    {
+      "slug": "city-2023",
+      "collection": "world",
+      "team": "Manchester City",
+      "period": "2022–2023",
+      "coach": "Pep Guardiola",
+      "title": "Do zagueiro ao meio em 3-2-4-1",
+      "phase": "construcao",
+      "question": "Como ganhar um meio-campista sem fazer uma substituição?",
+      "steps": [
+        "A equipe começa com quatro defensores.",
+        "Stones sobe ao lado de Rodri e os demais formam uma linha de três.",
+        "Dois meias se posicionam atrás da pressão, com os pontas abertos.",
+        "O passe encontra o meia livre pelo corredor interior."
+      ],
+      "risk": "Na perda, a linha de três precisa defender a largura do campo.",
+      "sources": [
+        "https://www.premierleague.com/en/news/4171827"
+      ]
+    },
+    {
+      "slug": "real-ancelotti",
+      "collection": "world",
+      "team": "Real Madrid",
+      "period": "2021–2024",
+      "coach": "Carlo Ancelotti",
+      "title": "Flexibilidade e chegada do meia",
+      "phase": "ataque",
+      "question": "Como atacar a área sem um nove fixo no recorte de 2023/24?",
+      "steps": [
+        "A base do losango circula a bola e os atacantes se afastam.",
+        "Vinícius recebe no lado esquerdo e atrai um defensor.",
+        "Bellingham sai do campo de visão do volante e ataca o centro.",
+        "O passe para trás alcança o meia que chega de frente."
+      ],
+      "risk": "Se a corrida começar cedo demais, o meia fica marcado entre os zagueiros.",
+      "sources": [
+        "https://totalfootballanalysis.com/match-analysis/la-liga-202324-almeria-vs-real-madrid-tactical-analysis-tactics"
+      ]
+    },
+    {
+      "slug": "leverkusen-2024",
+      "collection": "world",
+      "team": "Bayer Leverkusen",
+      "period": "2023–2024",
+      "coach": "Xabi Alonso",
+      "title": "Quadrado central e alas assimétricos",
+      "phase": "ataque",
+      "question": "Por que os alas podem desempenhar funções diferentes?",
+      "steps": [
+        "Dois volantes e dois meias formam um quadrado por dentro.",
+        "O ala esquerdo se aproxima para combinar enquanto o direito mantém distância.",
+        "A defesa se desloca para o lado da troca de passes.",
+        "O ala oposto acelera para a área e recebe atrás da última linha."
+      ],
+      "risk": "A inversão exige proteção do lado em que a bola foi perdida.",
+      "sources": [
+        "https://es.coachesvoice.com/cv/xabi-alonso-leverkusen-liverpool-klopp-tatica/"
+      ]
+    },
+    {
+      "slug": "psg-enrique",
+      "collection": "world",
+      "team": "Paris Saint-Germain",
+      "period": "2024–2026",
+      "coach": "Luis Enrique",
+      "title": "Ataque móvel e pressão orientada",
+      "phase": "pressao",
+      "question": "Como o centroavante determina o lado em que o time vai pressionar?",
+      "steps": [
+        "O goleiro rival prepara a saída curta.",
+        "Dembélé pressiona em curva e fecha o passe para um dos zagueiros.",
+        "O ponta encurta no lado induzido e um meia bloqueia o apoio.",
+        "A equipe recupera e troca de posições para atacar o espaço deixado."
+      ],
+      "risk": "Um passe longo preciso pode eliminar a primeira linha inteira.",
+      "sources": [
+        "https://www.uefa.com/uefachampionsleague/news/029a-1de9d126962d-87e708b9adaf-1000--champions-league-performance-insights-paris-pressing-and/",
+        "https://www.uefa.com/uefachampionsleague/news/02a4-20650f4f64ea-34ce6cd93912-1000--in-the-zone-how-clinical-ousmane-dembele-inspired-paris-t/"
+      ]
+    },
+    {
+      "slug": "flamengo-2019",
+      "collection": "brasileirao",
+      "rank": 1,
+      "team": "Flamengo",
+      "period": "2019",
+      "coach": "Jorge Jesus",
+      "title": "Pressão alta com dois atacantes",
+      "phase": "pressao",
+      "question": "Como pressionar a saída sem abrir um buraco atrás do ataque?",
+      "steps": [
+        "Um atacante pressiona o zagueiro e o outro fecha o volante.",
+        "O passe lateral aciona o avanço do meia externo.",
+        "A defesa sobe e os volantes encurtam a distância até os atacantes.",
+        "A bola é recuperada perto da área e a dupla ataca em direções diferentes."
+      ],
+      "risk": "Um passe direto nas costas da defesa pode desmontar a pressão.",
+      "sources": [
+        "https://es.coachesvoice.com/analisis-tactico-el-flamengo-de-jorge-jesus/",
+        "https://totalfootballanalysis.com/head-coach-analysis/jorge-jesus-flamengo-2019-tactical-analysis-tactics"
+      ]
+    },
+    {
+      "slug": "corinthians-2015",
+      "collection": "brasileirao",
+      "rank": 2,
+      "team": "Corinthians",
+      "period": "2015",
+      "coach": "Tite",
+      "title": "Triângulos móveis pelos lados",
+      "phase": "ataque",
+      "question": "Como manter três opções no corredor mesmo trocando de posição?",
+      "steps": [
+        "Fagner, Elias e Jadson formam um triângulo pela direita.",
+        "Jadson recua para dar a linha de passe e traz o marcador.",
+        "Elias acelera pelo espaço aberto, enquanto Fagner mantém a largura.",
+        "A tabela libera a chegada do meio-campista além da primeira linha."
+      ],
+      "risk": "Se os três se alinharem, um defensor pode cortar duas opções de uma vez.",
+      "sources": [
+        "https://www.uol.com.br/esporte/futebol/campeonatos/brasileiro/serie-a/ultimas-noticias/2015/10/15/tite-e-seus-triangulos-veja-em-detalhes-como-ele-criou-lider-corinthians.htm"
+      ]
+    },
+    {
+      "slug": "flamengo-1982",
+      "collection": "brasileirao",
+      "rank": 3,
+      "team": "Flamengo",
+      "period": "1982",
+      "coach": "Paulo César Carpegiani",
+      "title": "Trocas entre pontas, meias e laterais",
+      "phase": "ataque",
+      "question": "Quem mantém a largura quando o ponta entra por dentro?",
+      "steps": [
+        "O ponta se aproxima dos meias e libera a faixa lateral.",
+        "O lateral avança e recebe sem o marcador direto.",
+        "O centroavante sai da zona central e desloca o zagueiro.",
+        "Zico chega ao espaço aberto para receber o passe rasteiro."
+      ],
+      "risk": "As trocas exigem que um meio-campista permaneça na cobertura.",
+      "sources": [
+        "https://cpdoc.fgv.br/sites/default/files/museu_do_futebol/zico/TranscricaoZico.pdf#page=20",
+        "https://ge.globo.com/Esportes/Noticias/Futebol/Brasileirao/Serie_A/0%2C%2CMUL1241391-9827%2C00.html"
+      ]
+    },
+    {
+      "slug": "cruzeiro-2003",
+      "collection": "brasileirao",
+      "rank": 4,
+      "team": "Cruzeiro",
+      "period": "2003",
+      "coach": "Vanderlei Luxemburgo",
+      "title": "O camisa 10 entre dois atacantes",
+      "phase": "ataque",
+      "question": "Como dar liberdade a Alex sem esvaziar a área?",
+      "steps": [
+        "O volante inicia a jogada e os dois interiores oferecem apoio.",
+        "Alex deriva para um dos lados para escapar da marcação central.",
+        "Um atacante vem à tabela e o outro prende o último defensor.",
+        "O toque de retorno deixa Alex de frente para finalizar ou lançar."
+      ],
+      "risk": "O bloqueio dos interiores pode impedir que a bola chegue ao articulador.",
+      "sources": [
+        "https://www.futebolnaveia.com.br/o-cruzeiro-que-jogava-por-musica/",
+        "https://ge.globo.com/sp/futebol/brasileirao-serie-a/noticia/top-10-do-brasileirao-veja-quais-foram-os-melhores-ataques-na-era-dos-pontos-corridos.ghtml"
+      ]
+    },
+    {
+      "slug": "gremio-2017",
+      "collection": "brasileirao",
+      "rank": 5,
+      "team": "Grêmio",
+      "period": "2017",
+      "coach": "Renato Gaúcho",
+      "title": "Aproximação e mobilidade entre linhas",
+      "phase": "ataque",
+      "question": "Como o Grêmio cria espaço para Luan receber entre o meio e a defesa?",
+      "steps": [
+        "Arthur e Michel trocam passes curtos até um dos volantes adversários sair para pressionar.",
+        "Ramiro deixa a ponta direita e se aproxima por dentro. Edílson avança pelo corredor que ficou livre.",
+        "Luan se desloca para as costas do volante e recebe o passe de Arthur entre as linhas.",
+        "Quando o zagueiro avança para cercá-lo, Luan aciona Edílson na direita e corre para receber a devolução."
+      ],
+      "risk": "Se o adversário interceptar o passe por dentro, pode contra-atacar pelo espaço deixado por Edílson.",
+      "sources": [
+        "https://ge.globo.com/blogs/especial-blog/painel-tatico/post/mobilidade-e-o-jogo-entrelinhas-do-gremio-de-renato.html",
+        "https://www.uol.com.br/esporte/futebol/campeonatos/libertadores/ultimas-noticias/2017/09/19/como-o-time-do-gremio-define-o-seu-proprio-estilo-de-jogo.amp.htm"
+      ]
+    },
+    {
+      "slug": "palmeiras-1973",
+      "collection": "brasileirao",
+      "rank": 6,
+      "team": "Palmeiras",
+      "period": "1973",
+      "coach": "Oswaldo Brandão",
+      "title": "A cadência da Segunda Academia",
+      "phase": "construcao",
+      "question": "Como uma pausa no meio pode acelerar o ataque?",
+      "steps": [
+        "Dudu oferece apoio por trás e Ademir da Guia recebe de lado.",
+        "A condução curta induz o adversário a abandonar a posição.",
+        "O companheiro mais adiantado acelera quando o marcador se aproxima.",
+        "O passe diagonal muda o ritmo e encontra o corredor livre."
+      ],
+      "risk": "Sem uma corrida coordenada, a pausa permite que a defesa se recomponha.",
+      "sources": [
+        "https://www.palmeiras.com.br/linha-do-tempo/1971-1980-segunda-academia-e-recorde-de-publico/",
+        "https://cpdoc.fgv.br/sites/default/files/museu_do_futebol/ademir_guia/TranscricaoAdemirDaGuia.pdf#page=22"
+      ]
+    },
+    {
+      "slug": "sao-paulo-2007",
+      "collection": "brasileirao",
+      "rank": 7,
+      "team": "São Paulo",
+      "period": "2007",
+      "coach": "Muricy Ramalho",
+      "title": "Polivalência e cobertura dos alas",
+      "phase": "defesa",
+      "question": "Quem protege a lateral quando o ala sobe?",
+      "steps": [
+        "A linha de três dá sustentação ao avanço de um ala.",
+        "A perda da bola abre o corredor para o rival.",
+        "O defensor do setor sai para o duelo e o volante recua para cobri-lo.",
+        "O ala retorna e a defesa recupera a superioridade no setor."
+      ],
+      "risk": "Se a cobertura atrasar, o atacante pode receber no intervalo entre zagueiros.",
+      "sources": [
+        "https://ge.globo.com/ESP/Noticia/Futebol/Sao_Paulo/0%2C%2CMUL85652-4286%2C00.html"
+      ]
+    },
+    {
+      "slug": "santos-2002",
+      "collection": "brasileirao",
+      "rank": 8,
+      "team": "Santos",
+      "period": "2002",
+      "coach": "Emerson Leão",
+      "title": "Tabela curta e drible em velocidade",
+      "phase": "ataque",
+      "question": "Como o toque rápido cria um duelo individual favorável?",
+      "steps": [
+        "O meio recupera e encontra Diego entre duas linhas.",
+        "Robinho aproxima e devolve de primeira.",
+        "Diego atrai o segundo marcador e devolve no caminho do atacante.",
+        "Robinho recebe em velocidade com apenas um defensor à frente."
+      ],
+      "risk": "Sem apoio após o drible, o portador pode ser cercado junto à lateral.",
+      "sources": [
+        "https://www1.folha.uol.com.br/folha/esporte/ult92u52688.shtml"
+      ]
+    },
+    {
+      "slug": "palmeiras-2022",
+      "collection": "brasileirao",
+      "rank": 9,
+      "team": "Palmeiras",
+      "period": "2022",
+      "coach": "Abel Ferreira",
+      "title": "Amplitude máxima e atração no ponta",
+      "phase": "ataque",
+      "question": "O que o ponta ganha ao atrair dois defensores?",
+      "steps": [
+        "A saída com três encontra um ponta junto à linha lateral.",
+        "Dudu prende o lateral e atrai a cobertura do zagueiro.",
+        "O meia acelera pelo intervalo aberto e o ponta oposto ataca a área.",
+        "O passe por dentro libera o meia para o cruzamento rasteiro."
+      ],
+      "risk": "Se o apoio demorar, o ponta enfrenta dois adversários sem opção de passe.",
+      "sources": [
+        "https://ge.globo.com/blogs/painel-tatico/post/2022/11/03/a-evolucao-tatica-do-palmeiras-de-abel-no-hendecampeonato-brasileiro.ghtml"
+      ]
+    },
+    {
+      "slug": "botafogo-2024",
+      "collection": "brasileirao",
+      "rank": 10,
+      "team": "Botafogo",
+      "period": "2024",
+      "coach": "Artur Jorge",
+      "title": "Progressão vertical em bloco",
+      "phase": "transicao",
+      "question": "Como acelerar sem isolar o atacante que recebe o primeiro passe?",
+      "steps": [
+        "A dupla de volantes recupera, com um jogador protegendo o centro.",
+        "O outro encontra um atacante entre as linhas.",
+        "O extremo dispara pelo lado e o meia acompanha por dentro.",
+        "Uma devolução curta libera o passe para a corrida do extremo."
+      ],
+      "risk": "Se a segunda linha não acompanhar, o ataque perde o apoio para a devolução.",
+      "sources": [
+        "https://ge.globo.com/google/amp/blogs/painel-tatico/post/2024/12/09/como-artur-jorge-transformou-o-botafogo-em-um-time-multicampeao-em-apenas-sete-meses.ghtml"
+      ]
+    }
+  ]
+}

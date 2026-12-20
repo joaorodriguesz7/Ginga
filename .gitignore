@@ -25,7 +25,7 @@ poc/viewer/.vite/
 next-env.d.ts
 
 # Vídeos pesados, dados brutos, datasets, saídas intermediárias e amostras pessoais
-data/
+/data/
 datasets/
 *.mp4
 *.mov
