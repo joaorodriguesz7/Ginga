@@ -91,7 +91,7 @@ describe("GINGA — Fase 2: Navegação, Continuidade e Entradas dos Pilares", (
     expect(screen.getByText(/Faltam 12 jogadores para iniciar/i)).toBeInTheDocument();
   });
 
-  it("Vision expõe Modo 01 Vídeo operacional e identifica Modos 02 e 03 como Fase 6", async () => {
+  it("Vision expõe Modo 01 Vídeo e abas ativas dos Modos 02 (Campo 3D) e 03 (Simulação)", async () => {
     const user = userEvent.setup();
     render(
       <AppProviders>
@@ -102,7 +102,7 @@ describe("GINGA — Fase 2: Navegação, Continuidade e Entradas dos Pilares", (
     expect(screen.getByRole("button", { name: /Abrir vídeo/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: /02 · Campo 3D/i }));
-    expect(screen.getByText(/PLANEJADO · FASE 6/i)).toBeInTheDocument();
+    expect(screen.getByText(/Modo 02 · Campo 3D por momento/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: /03 · Simulação/i }));
     expect(screen.getByText(/Modo 03 · Simulação independente/i)).toBeInTheDocument();

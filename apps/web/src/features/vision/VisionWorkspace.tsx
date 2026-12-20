@@ -44,14 +44,18 @@ import type {
   Detection2DCorrectionAudit,
   EngineCapabilitiesReport,
   FrameTimingPrecision,
+  MomentSpatialRevision,
   TeamId,
   VideoAnnotation,
   VisionClipSession,
   VisionMomentRecord,
+  VisionSimulationRecord,
 } from "@ginga/contracts";
 import {
   createUndoStack,
+  createVisionSimulationFromRevision,
   fingerprintsMatch,
+  invalidateSpatialRevisionOnCameraCut,
   isAnnotationVisibleAtTime,
   pushUndoState,
   redoStackStep,
@@ -61,8 +65,12 @@ import {
   validateLocalVideoMetadata,
   type UndoStack,
 } from "@ginga/domain";
-import { Badge, Button, Surface, useToast } from "@/design-system";
+import { Button, Surface, useToast } from "@/design-system";
 import { computeLocalClipFingerprint } from "@/lib/vision/clipFingerprint";
+import {
+  captureFrozenFrameInMemory,
+  computeFrameVisualIdentityHash,
+} from "@/lib/vision/frameIdentity";
 import {
   getFrameStepSeconds,
   probeMp4FrameTiming,
@@ -70,10 +78,15 @@ import {
   type Mp4TimingProbeResult,
 } from "@/lib/vision/mp4Timing";
 import {
+  deleteSimulationRecord,
   deleteVisionSession,
   findVisionSessionByFingerprint,
   getVisionStorageStatus,
+  listSimulationsForClip,
+  listSpatialRevisionsForClip,
   listVisionSessions,
+  saveSimulationRecord,
+  saveSpatialRevision,
   saveVisionSession,
   type VisionStorageStatus,
 } from "@/lib/vision/visionRepository";
@@ -81,6 +94,11 @@ import {
   VideoAnnotationCanvas,
   type VisionEditorTool,
 } from "./VideoAnnotationCanvas";
+import {
+  VisionField3DWorkspace,
+  type FrozenMomentSnapshot,
+} from "./VisionField3DWorkspace";
+import { VisionSimulationWorkspace } from "./VisionSimulationWorkspace";
 
 type VisionMode = "video" | "field3d" | "simulation";
 type PlaybackRate = 0.25 | 0.5 | 1;
@@ -301,6 +319,23 @@ export function VisionWorkspace({
   const [panelOpen, setPanelOpen] = React.useState(true);
   const [sideTab, setSideTab] = React.useState<SidePanelTab>("moments");
 
+  // Estado unificado dos Modos 02 (Campo 3D) e 03 (Simulação) — Fase 6
+  const frozenFrameUrlRef = React.useRef<string | null>(null);
+  const [frozenSnapshot, setFrozenSnapshot] =
+    React.useState<FrozenMomentSnapshot | null>(null);
+  const [savedRevisions, setSavedRevisions] = React.useState<
+    MomentSpatialRevision[]
+  >([]);
+  const [activeRevision, setActiveRevision] =
+    React.useState<MomentSpatialRevision | null>(null);
+  const [savedSimulations, setSavedSimulations] = React.useState<
+    VisionSimulationRecord[]
+  >([]);
+  const [activeSimulation, setActiveSimulation] =
+    React.useState<VisionSimulationRecord | null>(null);
+  const [reopenedClipWithoutFrameConfirm, setReopenedClipWithoutFrameConfirm] =
+    React.useState(false);
+
   const editorCaps = React.useMemo(
     () =>
       resolveVisionEditorCapabilities(
@@ -338,7 +373,7 @@ export function VisionWorkspace({
     };
   }, []);
 
-  // Libera Object URL ao desmontar
+  // Libera Object URLs temporárias (vídeo + quadro congelado) ao desmontar
   React.useEffect(() => {
     return () => {
       if (objectUrlRef.current) {
@@ -346,6 +381,12 @@ export function VisionWorkspace({
           URL.revokeObjectURL(objectUrlRef.current);
         }
         objectUrlRef.current = null;
+      }
+      if (frozenFrameUrlRef.current) {
+        if (typeof URL.revokeObjectURL === "function") {
+          URL.revokeObjectURL(frozenFrameUrlRef.current);
+        }
+        frozenFrameUrlRef.current = null;
       }
     };
   }, []);
@@ -547,6 +588,30 @@ export function VisionWorkspace({
           advisories: validation.advisories,
         };
 
+        // Limpa quadro congelado anterior e carrega revisões/simulações salvas deste clipe (IndexedDB v2)
+        if (frozenFrameUrlRef.current) {
+          if (typeof URL.revokeObjectURL === "function") {
+            URL.revokeObjectURL(frozenFrameUrlRef.current);
+          }
+          frozenFrameUrlRef.current = null;
+        }
+        setFrozenSnapshot(null);
+        setActiveRevision(null);
+        setActiveSimulation(null);
+        setReopenedClipWithoutFrameConfirm(Boolean(matchedSession));
+
+        const [clipRevs, clipSims] = await Promise.all([
+          listSpatialRevisionsForClip(clipId),
+          listSimulationsForClip(clipId),
+        ]);
+        if (token !== clipLoadTokenRef.current) {
+          return;
+        }
+        setSavedRevisions(clipRevs);
+        setSavedSimulations(clipSims);
+        setActiveRevision(clipRevs[0] ?? null);
+        setActiveSimulation(clipSims[0] ?? null);
+
         setClip(loaded);
         setReopenTargetSession(null);
         setCurrentTimeMs(0);
@@ -634,6 +699,7 @@ export function VisionWorkspace({
     video.currentTime = nextSec;
     setCurrentTimeMs(Math.round(nextSec * 1000));
     setIsFrozen(true);
+    setFrozenSnapshot(null);
   };
 
   const handleSeekMs = (targetMs: number) => {
@@ -642,6 +708,149 @@ export function VisionWorkspace({
     const clamped = Math.max(0, Math.min(clip.durationMs, targetMs));
     video.currentTime = clamped / 1000;
     setCurrentTimeMs(clamped);
+    setFrozenSnapshot(null);
+  };
+
+  const captureFrozenSnapshotForField3D = React.useCallback(async () => {
+    if (!clip) return;
+    const video = videoRef.current;
+    if (video) {
+      video.pause();
+    }
+    // Aguarda um quadro de apresentação para garantir que o frame está efetivamente pintado
+    if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+      await new Promise<void>((resolve) =>
+        window.requestAnimationFrame(() => resolve())
+      );
+    }
+
+    const presentedMs = video
+      ? Math.round(video.currentTime * 1000)
+      : Math.round(currentTimeMs);
+    const confirmedFrame = resolveConfirmedFrameIndex(
+      presentedMs,
+      clip.timingProbe
+    );
+    const targetMomentId = activeMomentId ?? makeClientId("mom");
+    if (!activeMomentId) {
+      setActiveMomentId(targetMomentId);
+    }
+    setCurrentTimeMs(presentedMs);
+    setIsPlaying(false);
+    setIsFrozen(true);
+
+    const frameHash = computeFrameVisualIdentityHash(video);
+    const captured = await captureFrozenFrameInMemory(video);
+
+    if (frozenFrameUrlRef.current) {
+      if (typeof URL.revokeObjectURL === "function") {
+        URL.revokeObjectURL(frozenFrameUrlRef.current);
+      }
+      frozenFrameUrlRef.current = null;
+    }
+    if (captured?.objectUrl) {
+      frozenFrameUrlRef.current = captured.objectUrl;
+    }
+
+    const matchingRev =
+      savedRevisions.find(
+        (r) =>
+          r.scope.moment_id === targetMomentId &&
+          r.scope.camera_shot_id === activeCameraShotId
+      ) ?? null;
+    if (matchingRev) {
+      setActiveRevision(matchingRev);
+    }
+
+    setFrozenSnapshot({
+      momentId: targetMomentId,
+      cameraShotId: activeCameraShotId,
+      presentedTimeMs: presentedMs,
+      frameIndex: confirmedFrame,
+      timingPrecision,
+      frameIdentityHash: frameHash,
+      frameObjectUrl: captured?.objectUrl ?? null,
+      reopenedWithoutConfirmation:
+        reopenedClipWithoutFrameConfirm && confirmedFrame === null,
+    });
+  }, [
+    activeCameraShotId,
+    activeMomentId,
+    clip,
+    currentTimeMs,
+    reopenedClipWithoutFrameConfirm,
+    savedRevisions,
+    timingPrecision,
+  ]);
+
+  const handleSaveSpatialRevision = React.useCallback(
+    async (revision: MomentSpatialRevision) => {
+      const res = await saveSpatialRevision(revision);
+      setStorageStatus(res.storage);
+      setActiveRevision(revision);
+      if (clip) {
+        setSavedRevisions(await listSpatialRevisionsForClip(clip.clipId));
+      }
+    },
+    [clip]
+  );
+
+  const handleStartSimulationFromRevision = React.useCallback(
+    (revision: MomentSpatialRevision) => {
+      try {
+        const simId = makeClientId("sim");
+        const created = createVisionSimulationFromRevision({
+          revision,
+          simulationId: simId,
+          title: `Alternativa ${savedSimulations.length + 1}`,
+          hypothesisNote: "",
+        });
+        setActiveSimulation(created);
+        setMode("simulation");
+      } catch (err) {
+        pushToast({
+          title: "Não foi possível abrir simulação",
+          description:
+            err instanceof Error
+              ? err.message
+              : "Confirme ao menos um atleta projetável no Campo 3D.",
+          tone: "info",
+        });
+      }
+    },
+    [pushToast, savedSimulations.length]
+  );
+
+  const handleSaveSimulation = React.useCallback(
+    async (sim: VisionSimulationRecord) => {
+      const res = await saveSimulationRecord(sim);
+      setStorageStatus(res.storage);
+      setActiveSimulation(sim);
+      if (clip) {
+        setSavedSimulations(await listSimulationsForClip(clip.clipId));
+      }
+    },
+    [clip]
+  );
+
+  const handleDeleteSimulation = React.useCallback(
+    async (simulationId: string) => {
+      await deleteSimulationRecord(simulationId);
+      if (activeSimulation?.simulation_id === simulationId) {
+        setActiveSimulation(null);
+      }
+      if (clip) {
+        setSavedSimulations(await listSimulationsForClip(clip.clipId));
+      }
+    },
+    [activeSimulation?.simulation_id, clip]
+  );
+
+  const handleOpenMode = (nextMode: VisionMode) => {
+    setMode(nextMode);
+    if (nextMode === "field3d" && clip && isFrozen && !frozenSnapshot) {
+      void captureFrozenSnapshotForField3D();
+    }
   };
 
   const handleFreezeMoment = () => {
@@ -746,6 +955,7 @@ export function VisionWorkspace({
     setCorrectionHistory2d(record.correction_history_2d);
     setSelectedDetectionId(null);
     setHasUnsavedDraft(false);
+    setFrozenSnapshot(null);
   };
 
   const handleDeleteMoment = async (momentId: string) => {
@@ -967,35 +1177,29 @@ export function VisionWorkspace({
               type="button"
               role="tab"
               aria-selected={mode === "field3d"}
-              onClick={() => setMode("field3d")}
+              onClick={() => handleOpenMode("field3d")}
               className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                 mode === "field3d"
-                  ? "bg-white/10 text-white"
+                  ? "bg-[#2F6BFF] text-white font-semibold"
                   : "text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
               }`}
             >
               <Box className="h-3.5 w-3.5" aria-hidden="true" />
               <span>02 · Campo 3D</span>
-              <span className="hidden sm:inline font-mono text-[9px] opacity-75">
-                Fase 6
-              </span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={mode === "simulation"}
-              onClick={() => setMode("simulation")}
+              onClick={() => handleOpenMode("simulation")}
               className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
                 mode === "simulation"
-                  ? "bg-white/10 text-white"
+                  ? "bg-[#2F6BFF] text-white font-semibold"
                   : "text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
               }`}
             >
               <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
               <span>03 · Simulação</span>
-              <span className="hidden sm:inline font-mono text-[9px] opacity-75">
-                Fase 6
-              </span>
             </button>
           </div>
 
@@ -1057,30 +1261,77 @@ export function VisionWorkspace({
         </div>
       )}
 
-      {/* Modos futuros (Fase 6) claramente identificados sem controles simulando disponibilidade */}
-      {mode !== "video" ? (
-        <Surface elevation="surface" padding="lg" className="flex flex-col gap-3 max-w-2xl">
-          <div className="flex items-center gap-2">
-            <Badge tone="neutral">PLANEJADO · FASE 6</Badge>
-            <Badge tone="accent">SEM THREE.JS NA FASE 5</Badge>
-          </div>
-          <h1 className="font-display text-2xl font-bold text-[var(--color-text-primary)]">
-            {mode === "field3d"
-              ? "Modo 02 · Campo 3D assistido por momento"
-              : "Modo 03 · Simulação independente de hipóteses"}
-          </h1>
-          <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
-            {mode === "field3d"
-              ? "A calibração geométrica assistida por momento (marcas FIFA 105×68 m) e o campo 3D sob demanda serão entregues na Fase 6. Os momentos salvos no Modo 01 já preservam clipe, plano de câmera, tempo e índice confirmado para essa integração."
-              : "A criação de cenários táticos alternativos sem alterar dados originais será entregue na Fase 6. Nesta Fase 5, utilize o Modo 01 · Vídeo para congelar lances, anotar espaços e revisar detecções locais em 2D."}
-          </p>
-          <div>
-            <Button variant="primary" size="sm" onClick={() => setMode("video")}>
-              Voltar ao Modo 01 · Vídeo
-            </Button>
-          </div>
-        </Surface>
-      ) : !clip ? (
+      {/* Modos 02 (Campo 3D) e 03 (Simulação) — carregados sob demanda; Modo 01 permanece montado em `hidden` para preservar o vídeo pausado */}
+      {mode === "field3d" && (
+        clip ? (
+          <VisionField3DWorkspace
+            clip={clip}
+            frozenSnapshot={frozenSnapshot}
+            assistedReviewed={assistedReviewed}
+            missingObservations={[]}
+            savedRevisions={savedRevisions}
+            activeRevision={activeRevision}
+            onFreezeCurrentMoment={captureFrozenSnapshotForField3D}
+            onConfirmReopenedSnapshot={() => {
+              setReopenedClipWithoutFrameConfirm(false);
+              setFrozenSnapshot((prev) =>
+                prev ? { ...prev, reopenedWithoutConfirmation: false } : null
+              );
+            }}
+            onSaveRevision={handleSaveSpatialRevision}
+            onSelectRevision={(rev) => setActiveRevision(rev)}
+            onStartSimulationFromRevision={handleStartSimulationFromRevision}
+            onReturnToVideo={() => setMode("video")}
+          />
+        ) : (
+          <Surface elevation="surface" padding="lg" className="flex flex-col gap-3 max-w-2xl">
+            <h1 className="font-display text-2xl font-bold text-[var(--color-text-primary)]">
+              Modo 02 · Campo 3D por momento
+            </h1>
+            <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
+              Abra primeiro um clipe local no Modo 01 · Vídeo e congele o instante que deseja calibrar e reconstruir no Campo 3D. Tudo funciona localmente, inclusive sem motor Python.
+            </p>
+            <div>
+              <Button variant="primary" size="sm" onClick={() => setMode("video")}>
+                Voltar ao Modo 01 · Vídeo
+              </Button>
+            </div>
+          </Surface>
+        )
+      )}
+
+      {mode === "simulation" && (
+        clip ? (
+          <VisionSimulationWorkspace
+            activeRevision={activeRevision}
+            savedSimulations={savedSimulations}
+            activeSimulation={activeSimulation}
+            onSelectSimulation={(sim) => setActiveSimulation(sim)}
+            onSaveSimulation={handleSaveSimulation}
+            onDeleteSimulation={handleDeleteSimulation}
+            onOpenField3D={() => handleOpenMode("field3d")}
+            onReturnToVideo={() => setMode("video")}
+          />
+        ) : (
+          <Surface elevation="surface" padding="lg" className="flex flex-col gap-3 max-w-2xl">
+            <h1 className="font-display text-2xl font-bold text-[var(--color-text-primary)]">
+              Modo 03 · Simulação independente
+            </h1>
+            <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
+              Abra um vídeo local, calibre um momento no Campo 3D e crie cenários hipotéticos independentes sem alterar os dados originais.
+            </p>
+            <div>
+              <Button variant="primary" size="sm" onClick={() => setMode("video")}>
+                Voltar ao Modo 01 · Vídeo
+              </Button>
+            </div>
+          </Surface>
+        )
+      )}
+
+      {/* Modo 01 · Vídeo: mantido montado (apenas oculto em Modo 02/03) para preservar o mesmo instante pausado, desenhos e revisões 2D */}
+      <div className={mode === "video" ? "block" : "hidden"}>
+      {!clip ? (
         /* Entrada direta do Modo 01: Abrir vídeo / arrastar arquivo + análises salvas locais */
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
           <section
@@ -1830,6 +2081,16 @@ export function VisionWorkspace({
                       },
                       onCameraShotDetected: (newShotId) => {
                         setActiveCameraShotId(newShotId);
+                        // Corte de câmera desativa a transformação atual (fail-closed) sem apagar outros momentos
+                        setActiveRevision((prev) =>
+                          prev
+                            ? invalidateSpatialRevisionOnCameraCut(
+                                prev,
+                                newShotId,
+                                "camera_cut_detected"
+                              )
+                            : null
+                        );
                       },
                       onSeekMs: handleSeekMs,
                       onEngineReportChange: setEngineReport,
@@ -1881,6 +2142,7 @@ export function VisionWorkspace({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
