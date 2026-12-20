@@ -223,3 +223,155 @@ export const PlaybookSceneSchema = z.object({
   ]),
 });
 export type PlaybookScene = z.infer<typeof PlaybookSceneSchema>;
+
+/* --- Contratos da Fase 4.1 (Complemento Plus, 3 Capítulos / 12 Passos e Fotos Verificadas) --- */
+
+export const PlaybookChapterKeySchema = z.enum([
+  "preparation",
+  "mechanism",
+  "response",
+]);
+export type PlaybookChapterKey = z.infer<typeof PlaybookChapterKeySchema>;
+
+export const PLAYBOOK_CHAPTER_ORDER: readonly PlaybookChapterKey[] = [
+  "preparation",
+  "mechanism",
+  "response",
+] as const;
+
+export const PLAYBOOK_CHAPTER_META: Record<
+  PlaybookChapterKey,
+  { number: 1 | 2 | 3; label: string; stepOffset: 0 | 4 | 8; stepRange: string }
+> = {
+  preparation: { number: 1, label: "Preparação", stepOffset: 0, stepRange: "1–4" },
+  mechanism: { number: 2, label: "Mecanismo", stepOffset: 4, stepRange: "5–8" },
+  response: { number: 3, label: "Resposta", stepOffset: 8, stepRange: "9–12" },
+};
+
+export const PlaybookQuoteAttributionSchema = z.enum([
+  "reported_statement",
+  "secondary_reproduction",
+  "oral_history",
+]);
+export type PlaybookQuoteAttribution = z.infer<
+  typeof PlaybookQuoteAttributionSchema
+>;
+
+export const PlaybookCoachQuoteSchema = z.object({
+  author: z.string().trim().min(1),
+  text: z.string().trim().min(1),
+  translated: z.boolean(),
+  context: z.string().trim().min(1),
+  url: HttpsUrlSchema,
+  attribution: PlaybookQuoteAttributionSchema,
+});
+export type PlaybookCoachQuote = z.infer<typeof PlaybookCoachQuoteSchema>;
+
+export const PlaybookChapterScriptSchema = z.object({
+  title: z.string().trim().min(1),
+  steps: z.tuple([
+    z.string().trim().min(1),
+    z.string().trim().min(1),
+    z.string().trim().min(1),
+    z.string().trim().min(1),
+  ]),
+});
+export type PlaybookChapterScript = z.infer<typeof PlaybookChapterScriptSchema>;
+
+export const PlaybookPhotoCandidateSchema = z
+  .object({
+    status: z.enum(["candidate", "rights_pending"]),
+    kind: z.string().trim().min(1),
+    caption: z.string().trim().min(1),
+    credit: z.string().trim().min(1),
+    page: HttpsUrlSchema,
+    licenseUrl: HttpsUrlSchema.nullable(),
+    original: HttpsUrlSchema,
+  })
+  .nullable();
+export type PlaybookPhotoCandidate = z.infer<typeof PlaybookPhotoCandidateSchema>;
+
+export const PlaybookPlusEntrySchema = z.object({
+  slug: z.string().regex(/^[a-z0-9-]+$/),
+  headline: z.string().trim().min(1),
+  formation: z.string().trim().min(1),
+  summary: z.string().trim().min(1),
+  principles: z.tuple([
+    z.string().trim().min(1),
+    z.string().trim().min(1),
+    z.string().trim().min(1),
+    z.string().trim().min(1),
+  ]),
+  watchFor: z.string().trim().min(1),
+  preparation: PlaybookChapterScriptSchema,
+  response: PlaybookChapterScriptSchema,
+  coachQuote: PlaybookCoachQuoteSchema.nullable(),
+  sources: z.object({
+    analysis: z.array(HttpsUrlSchema).min(1),
+    context: HttpsUrlSchema,
+  }),
+  photoCandidate: PlaybookPhotoCandidateSchema,
+});
+export type PlaybookPlusEntry = z.infer<typeof PlaybookPlusEntrySchema>;
+
+export const PlaybookPlusCatalogSchema = z
+  .array(PlaybookPlusEntrySchema)
+  .length(30)
+  .superRefine((entries, ctx) => {
+    const seen = new Set<string>();
+    for (const entry of entries) {
+      if (seen.has(entry.slug)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Slug duplicado no complemento Plus: ${entry.slug}`,
+        });
+      }
+      seen.add(entry.slug);
+    }
+  });
+export type PlaybookPlusCatalog = z.infer<typeof PlaybookPlusCatalogSchema>;
+
+export const PlaybookVerifiedPhotoSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9-]+$/),
+  src: z.string().startsWith("/images/playbook/"),
+  srcSm: z.string().startsWith("/images/playbook/"),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  alt: z.string().trim().min(1),
+  caption: z.string().trim().min(1),
+  author: z.string().trim().min(1),
+  sourceUrl: HttpsUrlSchema,
+  license: z.string().trim().min(1),
+  licenseUrl: HttpsUrlSchema,
+  modifications: z.string().trim().min(1),
+  focalPoint: z.string().trim().min(1),
+});
+export type PlaybookVerifiedPhoto = z.infer<typeof PlaybookVerifiedPhotoSchema>;
+
+export const PlaybookPhotoManifestSchema = z.object({
+  version: z.literal(1),
+  approved: z.array(PlaybookVerifiedPhotoSchema),
+  pending: z.array(
+    z.object({
+      slug: z.string().regex(/^[a-z0-9-]+$/),
+      reason: z.string().trim().min(1),
+    })
+  ),
+});
+export type PlaybookPhotoManifest = z.infer<typeof PlaybookPhotoManifestSchema>;
+
+export interface PlaybookLessonChapters {
+  slug: string;
+  preparation: PlaybookScene;
+  mechanism: PlaybookScene;
+  response: PlaybookScene;
+}
+
+export interface PlaybookEnrichedLesson {
+  lesson: PlaybookLesson;
+  indexNumber: number;
+  plus: PlaybookPlusEntry;
+  analysisSources: string[];
+  contextSource: string;
+  photo: PlaybookVerifiedPhoto | null;
+}
