@@ -125,15 +125,15 @@ describe("GINGA — Fase 2: Navegação, Continuidade e Entradas dos Pilares", (
       </AppProviders>
     );
 
-    expect(screen.getByText(/Etapa 1 \/ 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/Capítulo 2 de 3 · Passo 5 de 12/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Reproduzir$/i }));
     expect(screen.getByRole("button", { name: /^Pausar$/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^Etapa 2$/i }));
-    expect(screen.getByText(/Etapa 2 \/ 4/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Ir para passo 6/i }));
+    expect(screen.getByText(/Capítulo 2 de 3 · Passo 6 de 12/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Reiniciar/i }));
-    expect(screen.getByText(/Etapa 1 \/ 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/Capítulo 2 de 3 · Passo 5 de 12/i)).toBeInTheDocument();
   });
 
   it("continuidade oculta seção vazia, rejeita blobs e recupera de storage corrompido", async () => {
