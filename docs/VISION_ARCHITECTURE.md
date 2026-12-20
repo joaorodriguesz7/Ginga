@@ -79,5 +79,29 @@ Todas as 10 regras possuem testes automatizados em [`packages/domain/tests/visio
   - Concorrência limitada a 1 job ativo (`HTTP 409`), leitura incremental quadro a quadro, cancelamento cooperativo, `track_id: null` aceito em momento pontual/quadro zero, `missing_observations` explícito em oclusões e reinício completo do ByteTrack com novo `camera_shot_id` em cortes de câmera.
   - Revisão humana 2D (`VisionAssistancePanel.tsx` + `applyDetection2DReview`) preserva a saída bruta (`assisted_raw`) e grava histórico de auditoria (`correction_history_2d`) pronto para a evolução do Modo 02 na Fase 6.
 
-### 4.3 Próxima Evolução (Fase 6)
-- Os modos `02 · Campo 3D` e `03 · Simulação` permanecem claramente identificados na interface como escopo da Fase 6, aproveitando diretamente `clip_id`, `camera_shot_id`, `moment_id`, `timestamp_ms`, `frame_index` confirmado e detecções 2D revisadas preservados pelo Modo 01.
+### 4.3 Arquitetura Implementada na Fase 6 (Modos 02 · Campo 3D e 03 · Simulação)
+
+#### Contratos Aditivos `v1.3.0` e Persistência Separada (`IndexedDB v2`)
+- Criado [`packages/contracts/src/vision-phase6.ts`](../packages/contracts/src/vision-phase6.ts) preservando integralmente `v1.0.0`, `v1.1.0` e `v1.2.0`.
+- **Escopo complementar (`MomentSpatialScope`)**: preserva `frame_index: number | null`, `presented_time_ms`, `timing_precision` e `frame_identity_hash` leve em memória sem jamais converter `null` em `0` nem inventar índice por FPS presumido. Ao reabrir um momento sem índice confirmado, exige reconfirmação explícita antes de reutilizar a geometria.
+- **Migração `IndexedDB v1 → v2`** em [`visionRepository.ts`](../apps/web/src/lib/vision/visionRepository.ts): preserva o store `sessions` (Fase 5) sem perda e adiciona os stores isolados `spatial_revisions` (por `revision_id`) e `simulations` (por `simulation_id`, vinculado à `base_revision_id` exata). Nenhum vídeo, frame, `blob:` URL ou segredo é gravado.
+
+#### Modo 02 — Campo 3D por Momento (`homography.ts`, `phase6.ts`, `VisionCalibrationStep.tsx`, `VisionField3DWorkspace.tsx`, `VisionField3DScene.tsx`)
+- **Calibração 100% local no navegador (sem Python)**: DLT normalizado (Hartley) + SVD via Jacobi simétrico sobre `A^T A` no retângulo útil (`computeUsefulVideoRect` / `pointToNormalizedVideo` → pixels intrínsecos). Rejeita pontos repetidos, quase colineares, condicionamento instável (`cond > 250`), denominador próximo de zero, espelhamento/inversão e erro de ida-e-volta (`> 3 px`). Nunca esconde falhas ajustando pontos aos limites.
+- **Critérios explícitos do produto (`CALIBRATION_POLICY_CRITERIA`)** — sem prometer precisão global:
+  - Separa **pares de ajuste (`fit`, ≥ 4)** de **controles independentes (`control`, excluídos do cálculo)**.
+  - **`unavailable`**: < 4 pares de ajuste ou geometria degenerada/instável → nenhuma projeção.
+  - **`degraded`**: geometria estável com confirmação visual, porém sem ≥ 2 controles independentes bem distribuídos (`dispersão ≥ 8 m`, erro individual `≤ 1,5 m`) ou sem confirmação explícita da escala `105 × 68 m` → permite prévia estimada com identificação permanente e **bloqueio de medições em metros**.
+  - **`valid`**: geometria + sobreposição visual confirmada + escala `105 × 68 m` confirmada + ≥ 2 controles independentes bem distribuídos com erro individual `≤ 1,5 m` → libera medições métricas somente dentro da área sustentada (`support_bounds_m` + margem `2,5 m`).
+- **Convenção de eixos e cena 3D sob demanda**:
+  - Modelo explícito FIFA `105 × 68 m` (`origin: "top_left"`): `X: 0 → 105 m` (gol esquerdo → gol direito), `Y: 0 → 68 m` (lateral superior → inferior); no espaço 3D centrado, `X3D = x_m − 52,5`, `Z3D = y_m − 34,0`, `Y3D` = elevação (projeção tática 2,5D).
+  - [`VisionField3DScene.tsx`](../apps/web/src/features/vision/VisionField3DScene.tsx) (Three.js + `@react-three/fiber` v9) é carregado exclusivamente via `next/dynamic(..., { ssr: false })` ao abrir o Campo 3D/Simulação (**0 bytes de Three.js no Modo Vídeo**): `frameloop="demand"`, DPR `1–1,5`, 1 canvas por vez, pausa fora de foco, descarte explícito ao desmontar e fallback tático 2D completo ([`VisionField2DFallback.tsx`](../apps/web/src/features/vision/VisionField2DFallback.tsx)) quando WebGL estiver indisponível.
+
+#### Modo 03 — Simulação Independente (`VisionSimulationWorkspace.tsx`)
+- Deriva cópia imutável da revisão espacial via `createSimulationFromMoment`, `moveSimulatedActor` e `addSimulatedPass` (`is_simulation: true`, `mutates_original_data: false`, `SimulationBadge` sempre visível, inclusive em **Comparar**).
+- Separa interação de câmera (`Girar câmera / Selecionar`) de movimentação de atleta (`Mover atleta`, `Trajetória (+ ponto)`, `Desenhar passe` rasteiro/lançamento/profundidade e setas do teclado).
+- Sequência temporal editável com início/duração por ação (suporta movimentações simultâneas) e relógio determinístico puro (`evaluateSimulationAtTimeMs`) que interpola exclusivamente ações criadas pelo usuário (sem inventar reação adversária ou probabilidades).
+- Modo **Comparar** alterna `Simulação`, `Original` e `Comparar (sobreposto)` sob a mesma câmera. Ao recalibrar o original em nova revisão, cenários antigos permanecem preservados na `base_revision_id` anterior sem remapeamento silencioso.
+
+### 4.4 Próxima Evolução (Fase 7)
+- Shaders de gramado, iluminação/sombras cinematográficas, transições vídeo↔campo e refinamento visual transversal permanecem reservados à Fase 7.
