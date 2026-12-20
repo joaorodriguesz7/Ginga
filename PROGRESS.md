@@ -84,3 +84,13 @@ Registro incremental de progresso por deltas verificados.
 - **Página inicial (`/`)**: hero editorial assimétrico com `TacticalHero` (SVG 2.5D leve, sequência tática ilustrativa em 6 tempos, pausa acessível e suspensão fora da tela), `PillarsShowcase` assimétrico (`7 + 5` + panorâmico `12`) e continuidade local segura (`src/lib/continuity.ts`, oculta quando vazia).
 - **Páginas de entrada**: `/competicoes` (mobile-first, seletor `5+1`/`6+1` + reservas 15/16/17), `/vision` (3 modos oficiais com `@ginga/domain` em demonstração sintética *fail-closed*) e `/playbook` (prancheta exclusivamente 2D animada e controlável).
 - **Validação**: `typecheck`, `lint`, **27/27 Vitest**, **10/10 `pytest` Fase 0**, `next build` (176–195 kB First Load JS, zero Three.js/Python) e auditoria visual CDP nas 4 rotas × 9 larguras (`maxOverflowGlobalPx: 0`, `consoleErrors: []`, `devLabStatus: 404`).
+
+---
+
+## 2026-12-20 — Fase 3: GINGA Competições — Pelada Rápida e Gerenciamento Inteligente
+
+### Concluído
+- **Domínio & Contratos**: `packages/contracts/src/competicoes.ts` + `packages/domain/src/competicoes/` (`teamGenerator`, `loanEngine`, `goalkeeperManager`, `rotationEngine`, `matchManager`, `assertSessionInvariants`), documentados em `docs/COMPETICOES_DOMAIN.md`.
+- **Persistência**: `apps/web/src/lib/competicoes/sessionRepository.ts` (IndexedDB + fallback `localStorage`, validação Zod, `BroadcastChannel` anti-conflito entre abas e integração com continuidade na Home).
+- **Interface mobile-first (`/competicoes`)**: `CompeticoesWorkspace`, `PeladaSetupView`, `TeamsLineupView`, `LiveMatchView`, `BetweenMatchesView`, `SessionSummaryView` — fluxo completo utilizável com uma mão, troca por 2 toques, empréstimos editáveis, desempate rápido e recuperação após reload.
+- **Validação**: `typecheck`, `lint`, **37/37 Vitest** (incl. 360 partidas simuladas em 3 cenários de 120 jogos), **10/10 `pytest` Fase 0**, `next build` (`210 kB` First Load JS em `/competicoes`) e E2E mobile Chrome (`390×844`, `overflowPx: 0`, `recoveredAfterReload: true`, `consoleErrors: []`).

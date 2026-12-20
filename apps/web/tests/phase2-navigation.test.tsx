@@ -6,7 +6,7 @@ import { AppHeader } from "@/components/shell/AppHeader";
 import { MobileBottomNav } from "@/components/shell/MobileBottomNav";
 import { RecentActivitySection } from "@/components/shell/RecentActivitySection";
 import { isNavItemActive } from "@/components/shell/navigation";
-import { CompeticoesEntryView } from "@/features/competicoes/CompeticoesEntryView";
+import { CompeticoesWorkspace } from "@/features/competicoes/CompeticoesWorkspace";
 import { TacticalHero } from "@/features/home/TacticalHero";
 import { PlaybookEntryView } from "@/features/playbook/PlaybookEntryView";
 import { VisionEntryView } from "@/features/vision/VisionEntryView";
@@ -70,29 +70,21 @@ describe("GINGA — Fase 2: Navegação, Continuidade e Entradas dos Pilares", (
     ).toBeInTheDocument();
   });
 
-  it("Competições alterna formatos 5+1 e 6+1 atualizando capacidade e reservas", async () => {
+  it("Competições inicia limpo sem histórico fictício e cria nova pelada funcional", async () => {
     const user = userEvent.setup();
     render(
       <AppProviders>
-        <CompeticoesEntryView />
+        <CompeticoesWorkspace />
       </AppProviders>
     );
 
-    // Padrão 6+1: 14 em campo, 1 reserva para 15 atletas
-    expect(screen.getByText("14")).toBeInTheDocument();
-    expect(screen.getByText("1 reserva")).toBeInTheDocument();
-
-    // Troca para 5+1: 12 em campo, 3 reservas para 15 atletas
+    const createBtn = await screen.findByRole("button", {
+      name: /Criar primeira pelada/i,
+    });
+    await user.click(createBtn);
+    expect(screen.getByText(/Quem vai pro jogo\?/i)).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: /5\+1/i }));
-    expect(screen.getByText("12")).toBeInTheDocument();
-    expect(screen.getByText("3 reservas")).toBeInTheDocument();
-
-    // Salva preferência localmente sem inventar partida
-    await user.click(
-      screen.getByRole("button", { name: /Salvar formato 5\+1 para retomar/i })
-    );
-    expect(readRecentActivities()).toHaveLength(1);
-    expect(readRecentActivities()[0]?.href).toBe("/competicoes");
+    expect(screen.getByText(/Faltam 12 jogadores para iniciar/i)).toBeInTheDocument();
   });
 
   it("Vision alterna os 3 modos oficiais, mantém editor manual offline e aplica fail-closed", async () => {

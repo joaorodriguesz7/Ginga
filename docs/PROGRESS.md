@@ -59,3 +59,13 @@ Registro incremental por deltas verificados. O histórico completo da Fase 0 per
 - **Validação e auditoria visual**:
   - `npm run typecheck`, `npm run lint`, **27/27 Vitest**, **10/10 `pytest` Fase 0**, `npm run build` (bundles entre `176 kB` e `195 kB` First Load JS, sem Three.js/Python).
   - Auditoria visual real em Chrome CDP nas 4 rotas × 9 larguras (`320`–`1920 px`) com 2 passagens de refinamento: `maxOverflowGlobalPx: 0`, `consoleErrors: []`, `devLabStatus: 404`, `notFoundStatus: 404`.
+
+---
+
+## Fase 3 — GINGA Competições: Pelada Rápida e Gerenciamento Inteligente de Partidas (Concluída)
+
+### Entregas Verificadas
+- **Contratos e motor de domínio puro**: [`packages/contracts/src/competicoes.ts`](../packages/contracts/src/competicoes.ts) e [`packages/domain/src/competicoes/`](../packages/domain/src/competicoes/) (sorteio Fisher-Yates, quantidades irregulares 12–26+, empréstimos temporários sem alterar origem, goleiros fixos/voluntários/rodízio, `winner_stays` e `balanced_rotation`, cronômetro por timestamp e `assertSessionInvariants`). Documentado em [`docs/COMPETICOES_DOMAIN.md`](COMPETICOES_DOMAIN.md).
+- **Persistência local confiável**: [`sessionRepository.ts`](../apps/web/src/lib/competicoes/sessionRepository.ts) com IndexedDB primário, fallback `localStorage`, validação Zod por registro, proteção de conflito entre abas (`revision` + `BroadcastChannel`), reuso de jogadores anteriores e sincronização com a continuidade da página inicial (`/`).
+- **Fluxo operacional mobile-first em `/competicoes`**: Hub (criar/retomar/histórico), Cadastro rápido (individual, lote por linhas/vírgulas, reuso em 1 toque), Equipes (troca por 2 toques, goleiros, entradas tardias/saídas), Partida ao vivo (placar alto contraste, `+ Gol` ≥ 60 px anti-duplo-toque, desfazer/corrigir, cronômetro resiliente, alertas sem encerrar silenciosamente), Entre jogos (empréstimos editáveis e início em 1 toque) e Resumo final expansível.
+- **Testes, simulações e E2E mobile**: `typecheck`, `lint`, **37/37 Vitest** (incluindo 3 simulações de **120 partidas consecutivas** = 360 partidas para `17/5+1`, `15/6+1` e `16/6+1` equilibrado), **10/10 `pytest` Fase 0**, `next build` (`210 kB` First Load JS em `/competicoes`, zero Three.js/Python) e E2E real em Chrome `390×844` confirmando `overflowPx: 0`, `consoleErrors: []` e recuperação após reload durante partida ao vivo.
