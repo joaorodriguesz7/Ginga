@@ -14,6 +14,10 @@ export const GINGA_EASE = {
   outExpo: [0.16, 1, 0.3, 1] as const,
   standard: [0.22, 1, 0.36, 1] as const,
   exit: [0.4, 0, 1, 1] as const,
+  /** Curva de acomodação editorial da Fase 7 (capa fotográfica e câmeras) */
+  coverSettle: [0.19, 0.93, 0.24, 1] as const,
+  /** Curva de deslocamento lateral e troca entre pôsteres */
+  coverShift: [0.33, 0, 0.12, 1] as const,
 };
 
 export const GINGA_TRANSITIONS = {
@@ -32,6 +36,30 @@ export const GINGA_TRANSITIONS = {
   context: {
     duration: 0.4,
     ease: GINGA_EASE.standard,
+  } satisfies Transition,
+  coverSwapDesktop: {
+    duration: 0.56,
+    ease: GINGA_EASE.coverSettle,
+  } satisfies Transition,
+  coverSwapMobile: {
+    duration: 0.24,
+    ease: GINGA_EASE.coverSettle,
+  } satisfies Transition,
+  coverCaption: {
+    duration: 0.2,
+    ease: GINGA_EASE.coverShift,
+  } satisfies Transition,
+  coverIndexFlip: {
+    duration: 0.38,
+    ease: GINGA_EASE.coverSettle,
+  } satisfies Transition,
+  visionDissolve: {
+    duration: 0.21,
+    ease: GINGA_EASE.coverShift,
+  } satisfies Transition,
+  visionCameraSettle: {
+    duration: 0.54,
+    ease: GINGA_EASE.coverSettle,
   } satisfies Transition,
   tacticalSpring: {
     type: "spring",

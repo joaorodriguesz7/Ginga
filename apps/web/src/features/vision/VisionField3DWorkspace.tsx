@@ -150,6 +150,12 @@ export function VisionField3DWorkspace({
     string | null
   >(null);
   const [measureMode, setMeasureMode] = React.useState(false);
+  const [fieldEntryNonce, setFieldEntryNonce] = React.useState(0);
+
+  const openFieldStep = React.useCallback(() => {
+    setFieldEntryNonce((n) => n + 1);
+    setStep("field");
+  }, []);
 
   const playersFrameRef = React.useRef<HTMLDivElement | null>(null);
   const syncedRevisionIdRef = React.useRef<string | null>(null);
@@ -530,7 +536,13 @@ export function VisionField3DWorkspace({
                 type="button"
                 disabled={disabled}
                 aria-current={active ? "step" : undefined}
-                onClick={() => setStep(item.id)}
+                onClick={() => {
+                  if (item.id === "field") {
+                    openFieldStep();
+                  } else {
+                    setStep(item.id);
+                  }
+                }}
                 className={`min-h-[36px] rounded-[6px] px-2.5 text-xs font-semibold transition-colors ${
                   disabled
                     ? "cursor-not-allowed opacity-40 text-[var(--color-text-muted)]"
@@ -868,7 +880,7 @@ export function VisionField3DWorkspace({
                 leftIcon={<ArrowRight className="h-4 w-4" />}
                 onClick={async () => {
                   await persistCurrentRevision(false);
-                  setStep("field");
+                  openFieldStep();
                 }}
               >
                 Abrir Campo 3D ({projectableActors.length})
@@ -976,6 +988,14 @@ export function VisionField3DWorkspace({
               measuredDistanceM={
                 metricDistance?.allowed ? metricDistance.distance_m : null
               }
+              entryTransition={{
+                nonce: fieldEntryNonce,
+                frozenFrameUrl: frozenSnapshot.frameObjectUrl,
+                videoWidth: clip.width,
+                videoHeight: clip.height,
+                correspondences: draftRevision.correspondences,
+                homographyPitchToImg: draftRevision.homography_pitch_to_img,
+              }}
             />
           </div>
 

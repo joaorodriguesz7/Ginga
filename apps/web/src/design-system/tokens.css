@@ -1,6 +1,23 @@
 /* ==========================================================================
    GINGA Design System — Tokens Semânticos (Deep Carbon & Telemetry Blue)
+   + Fontes e tokens editoriais isolados da Capa Fotográfica (Fase 7)
    ========================================================================== */
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("/fonts/cover/BarlowCondensed-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/fonts/cover/BodoniModa-Italic.woff") format("woff");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
 
 :root {
   color-scheme: dark;
@@ -129,6 +146,8 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-cover-settle: cubic-bezier(0.19, 0.93, 0.24, 1);
+  --ease-cover-shift: cubic-bezier(0.33, 0, 0.12, 1);
 
   /* --- 14. Camadas (z-index) --- */
   --z-base: 0;
@@ -150,6 +169,24 @@
   --safe-right: env(safe-area-inset-right, 0px);
 }
 
+/* --- 16. Tokens Editoriais Isolados da Capa Fotográfica (Rota `/`) --- */
+[data-ginga-home] {
+  color-scheme: light;
+  --cover-paper: #F4F1E8;
+  --cover-ink: #121412;
+  --cover-ink-muted: #454945;
+  --cover-blue: #124CF0;
+  --cover-blue-hover: #0E3EC7;
+  --cover-rule: rgba(22, 25, 21, 0.26);
+  --cover-rule-subtle: rgba(22, 25, 21, 0.16);
+  --cover-dark: #10110F;
+  --cover-dark-ink: #F4F1E8;
+  --cover-gold: #F1CC5A;
+  --cover-print-shadow: 0 4px 4px rgba(12, 22, 36, 0.07), 0 14px 22px -14px rgba(32, 27, 13, 0.38);
+  --font-cover-condensed: "Barlow Condensed", var(--font-inter), sans-serif;
+  --font-cover-editorial: "Bodoni Moda", Georgia, "Times New Roman", serif;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-instant: 1ms;
@@ -157,4 +194,20 @@
     --duration-component: 1ms;
     --duration-context: 1ms;
   }
+}
+
+:root[data-reduced-motion="true"] {
+  --duration-instant: 1ms;
+  --duration-micro: 1ms;
+  --duration-component: 1ms;
+  --duration-context: 1ms;
+}
+
+:root[data-reduced-motion="true"] *,
+:root[data-reduced-motion="true"] *::before,
+:root[data-reduced-motion="true"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
 }

@@ -14,10 +14,26 @@ export interface AppShellProps {
 export function AppShell({ showDesignLabLink = false, children }: AppShellProps) {
   const pathname = usePathname() || "/";
   const isDesignLab = pathname.startsWith("/dev/design-system");
+  const isHome = pathname === "/";
 
   // O Design Lab mantém seu próprio cabeçalho isolado fora da navegação pública
   if (isDesignLab) {
     return <>{children}</>;
+  }
+
+  // A Home (`/`) possui barra editorial própria como navegação única (sem AppHeader/BottomNav duplicados)
+  if (isHome) {
+    return (
+      <div className="relative flex min-h-dvh flex-col bg-[#F4F1E8] text-[#121412]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[var(--z-tooltip)] focus:rounded-[var(--radius-md)] focus:bg-[#124CF0] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-[var(--shadow-lg)]"
+        >
+          Ir para o conteúdo principal
+        </a>
+        {children}
+      </div>
+    );
   }
 
   return (

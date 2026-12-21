@@ -26,6 +26,7 @@ import {
   getStepStartTimesMs,
 } from "@ginga/domain";
 import { Button } from "@/design-system";
+import { useMotionPreference } from "@/lib/motionPreference";
 
 export type PlaybackSpeed = "0.5" | "1" | "1.5";
 
@@ -62,6 +63,7 @@ function formatSeconds(ms: number): string {
 
 function usePrefersReducedMotion(): boolean {
   const motionPref = useReducedMotion();
+  const { reducedMotion: globalReduced } = useMotionPreference();
   const [mediaPref, setMediaPref] = React.useState(false);
 
   React.useEffect(() => {
@@ -78,7 +80,7 @@ function usePrefersReducedMotion(): boolean {
     return () => mq.removeEventListener?.("change", sync);
   }, []);
 
-  return Boolean(motionPref || mediaPref);
+  return Boolean(globalReduced || motionPref || mediaPref);
 }
 
 /**
@@ -343,6 +345,27 @@ export function PlaybookBoard2D({
   const canGoNext = frame.stepIndex < 3 || hasNextChapter;
   const isCompact = mode === "preview";
 
+  // Hierarquia didática determinística dentro do passo atual (sem atraso nem mola):
+  // 1) Espaço útil abre a leitura, 2) jogador/portador em destaque, 3) opção de passe ganha ênfase.
+  const stepStart = stepStarts[frame.stepIndex] ?? 0;
+  const stepEnd =
+    frame.stepIndex < 3
+      ? (stepStarts[frame.stepIndex + 1] ?? totalDurationMs)
+      : totalDurationMs;
+  const stepSpan = Math.max(1, stepEnd - stepStart);
+  const stepProgress = reducedMotion
+    ? 1
+    : Math.max(0, Math.min(1, (timeMs - stepStart) / stepSpan));
+  const zoneEmphasis = reducedMotion
+    ? 0.85
+    : Math.min(1, 0.72 + Math.sin(Math.min(1, stepProgress * 1.6) * Math.PI) * 0.28);
+  const playerEmphasis = reducedMotion
+    ? 1
+    : 0.84 + Math.max(0, Math.min(1, (stepProgress - 0.12) / 0.45)) * 0.16;
+  const passEmphasis = reducedMotion
+    ? 1
+    : 0.72 + Math.max(0, Math.min(1, (stepProgress - 0.28) / 0.48)) * 0.28;
+
   return (
     <div className="flex flex-col gap-2.5">
       {/* Frame único do campo vetorial 2D + barra de controles na base (sem cobrir atletas) */}
@@ -506,9 +529,9 @@ export function PlaybookBoard2D({
               />
             </g>
 
-            {/* Camada 1 (alternável): Setor decisivo hachurado */}
+            {/* Camada 1 (alternável): Setor decisivo hachurado — abre a leitura didática do espaço */}
             {showZones && (
-              <g data-layer="zones">
+              <g data-layer="zones" opacity={zoneEmphasis}>
                 <rect
                   x={frame.decisiveZone.x}
                   y={frame.decisiveZone.y}
@@ -523,9 +546,9 @@ export function PlaybookBoard2D({
                   width={frame.decisiveZone.width}
                   height={frame.decisiveZone.height}
                   rx={1.5}
-                  fill="rgba(47, 107, 255, 0.08)"
-                  stroke="rgba(96, 165, 250, 0.58)"
-                  strokeWidth="0.34"
+                  fill="rgba(47, 107, 255, 0.09)"
+                  stroke="rgba(96, 165, 250, 0.72)"
+                  strokeWidth="0.38"
                   strokeDasharray="1.4 0.9"
                 />
                 <text
@@ -565,7 +588,10 @@ export function PlaybookBoard2D({
                   const isPass = d.kind === "pass";
                   const isPress = d.kind === "pressure";
                   return (
-                    <g key={d.id}>
+                    <g
+                      key={d.id}
+                      opacity={isPass ? passEmphasis : playerEmphasis}
+                    >
                       <path
                         d={pathD}
                         fill="none"
@@ -630,10 +656,11 @@ export function PlaybookBoard2D({
                 <g key={actor.id} transform={`translate(${x}, ${y})`}>
                   {hasBall && (
                     <circle
-                      r="3.2"
-                      fill="rgba(0, 209, 255, 0.2)"
+                      r={3.1 + (playerEmphasis - 0.84) * 1.4}
+                      fill="rgba(0, 209, 255, 0.22)"
                       stroke="#00D1FF"
-                      strokeWidth="0.32"
+                      strokeWidth="0.36"
+                      opacity={playerEmphasis}
                     />
                   )}
                   {isHome ? (

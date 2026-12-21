@@ -53,18 +53,28 @@ Extraídos das referências oficiais (Apple, Linear, Mobbin, Cosmos, Awwwards, 6
 
 ---
 
-## 5. Preparação para Creative Engineering Nível 3 (Fases 6–7)
+## 5. Creative Engineering Nível 3 (Fases 6–7)
 
-A fundação da Fase 1 prepara o terreno sem penalizar o carregamento inicial:
-- **Zero WebGL no boot global**: `apps/web` não carrega Three.js/R3F nesta fase.
-- **Carregamento sob demanda futuro**: o Modo 02 do Vision carregará cena 3D com `dynamic(() => import(...), { ssr: false })`, descarte explícito de geometrias/texturas, suspensão fora de foco (`visibilitychange`) e controle adaptativo de `dpr` (`[1, 1.5]` em Apple M1 8 GiB / mobile).
-- **Fallback garantido**: toda a interface de vídeo, anotações 2D (`Pitch2D`), Competições e Playbook permanece 100% utilizável mesmo se WebGL estiver indisponível.
+- **Zero WebGL no boot global**: `apps/web` não carrega Three.js/R3F na Home, Competições, Playbook ou Modo 01 Vídeo do Vision (`0 bytes` confirmados nos manifestos e em Chrome CDP).
+- **Carregamento sob demanda no Vision**: `VisionFieldStage.tsx` carrega `VisionField3DScene.tsx` via `next/dynamic(..., { ssr: false })`, com shader procedural original de gramado em coordenadas FIFA (`105×68 m`), faixas de corte, fibra controlada via `fwidth`, linhas oficiais anti-aliased, luz principal + preenchimento frio, sombra de contato por marcador, `frameloop="demand"`, descarte explícito de recursos, suspensão fora de foco e adaptação de `dpr` (`1,5 → 1`) com histerese em Apple M1 8 GiB.
+- **Fallback garantido**: toda a interface de vídeo, anotações 2D (`Pitch2D`), fallback tático 2D do Vision, Competições e Playbook permanece 100% utilizável mesmo com WebGL desligado.
 
 ---
 
 ## 6. Responsividade e Mobile-First (320 px – 1920 px)
 
-- Larguras obrigatoriamente validadas: `320`, `360`, `390`, `430`, `768`, `1024`, `1280`, `1440` e `1920 px`.
+- Larguras obrigatoriamente validadas: `320`, `360`, `390`, `430`, `768`, `1024`, `1280`, `1440` e `1920 px` (incluindo telas baixas `1366×768`, `1280×720`, `320×568` e zoom `200%`).
 - Proibição de overflow horizontal acidental (`overflow-x: clip` + `min-w-0` em todos os containers flex/grid).
-- Nenhuma ação essencial depende exclusivamente de `hover` (tooltips e menus respondem a clique e foco de teclado).
+- Nenhuma ação essencial depende exclusivamente de `hover` (tooltips, menus e pôsteres respondem a toque, clique e foco de teclado).
 - Composição adaptativa real: grids empilham de 1 coluna (mobile) para 2–3 colunas (tablet/desktop) e `Pitch2D` preserva proporção FIFA `105:68` em qualquer largura.
+
+---
+
+## 7. Capa Fotográfica Editorial Isolada na Home (`/`) — Fase 7 v2
+
+A rota inicial (`/`) adota um tema editorial brasileiro isolado sob `[data-ginga-home]`, preservando o tema escuro *Deep Carbon & Telemetry Blue* nos ambientes de trabalho (`/competicoes`, `/playbook`, `/vision`):
+
+- **Paleta isolada da capa**: papel quente `#F4F1E8` (`--cover-paper`), tinta `#121412` (`--cover-ink`), azul editorial `#124CF0` (`--cover-blue`), filetes de `1 px` (`rgba(22, 25, 21, 0.26)`) e passagem limpa abaixo da dobra para fundo escuro `#10110F` (`#arquibancada`) com scrim de contraste AA+ e ouro suave `#F1CC5A`.
+- **Tipografia exclusiva da capa** (auto-hospedada em `apps/web/public/fonts/cover/` com licenças SIL OFL 1.1): **Barlow Condensed Bold** para os nomes dos capítulos (`COMPETIÇÕES`, `VISION`, `PLAYBOOK`) e **Bodoni Moda Italic** para o slogan *"Da várzea à prancheta."* e a chamada *"Inteligência para quem vive o jogo."*, combinadas à **Inter** local para apoio e navegação.
+- **Identidade preservada**: a barra de navegação única da capa utiliza o símbolo oficial [`GingaMark`](../apps/web/src/design-system/brand/GingaLogo.tsx) (`03 — Tactical Field`), enquanto o letreiro vetorial `GINGA` e o selo circular `FUTEBOL BRASILEIRO ✦ GINGA ✦` (exclusivo de desktop) atuam apenas como tratamento editorial da abertura.
+- **Perfil leve no celular e isolamento de assets**: em `320–430 px` e dispositivos `pointer: coarse`, selo, grão estático, abertura animada e recortes laterais da segunda seção não são montados (`0 bytes` de arte exclusiva do desktop no celular). Procedência completa e regra de isolamento dos assets ilustrativos documentadas em [`docs/ASSETS.md`](./ASSETS.md).

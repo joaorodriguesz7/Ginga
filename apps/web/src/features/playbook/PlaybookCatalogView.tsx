@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { motion } from "motion/react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -34,9 +35,11 @@ import {
   Badge,
   Button,
   EmptyState,
+  GINGA_TRANSITIONS,
   SearchInput,
   SegmentedControl,
 } from "@/design-system";
+import { useMotionPreference } from "@/lib/motionPreference";
 import { PLAYBOOK_CATALOG_FILTER_KEY } from "@/lib/playbook/progressStorage";
 import { PlaybookBoard2D } from "./PlaybookBoard2D";
 import { PlaybookHistoricalMedia } from "./PlaybookHistoricalMedia";
@@ -67,6 +70,7 @@ function isValidPhase(value: string | null | undefined): value is PlaybookPhase 
  */
 export function PlaybookCatalogView() {
   const searchParams = useSearchParams();
+  const { reducedMotion } = useMotionPreference();
 
   const initialQuery = searchParams.get("q") ?? "";
   const rawCol = searchParams.get("colecao");
@@ -363,7 +367,11 @@ export function PlaybookCatalogView() {
                         }`}
                       >
                         {isSelected && (
-                          <span
+                          <motion.span
+                            layoutId={
+                              reducedMotion ? undefined : "playbook-active-rail"
+                            }
+                            transition={GINGA_TRANSITIONS.micro}
                             aria-hidden="true"
                             className="absolute inset-y-1.5 left-0 w-1 rounded-r bg-[#2F6BFF]"
                           />
@@ -407,13 +415,21 @@ export function PlaybookCatalogView() {
           </aside>
 
           {/* Painel direito: detalhe editorial + prancheta 2D + coluna de princípios */}
-          <main
+          <section
             aria-label={`Estudo de ${activeItem.plus.headline}`}
             className="min-w-0 flex flex-col gap-3"
           >
-            {/* Parte superior: equipe/período, título com nº azul, resumo, frase + foto histórica P&B (30-36%) */}
+            {/* Parte superior: equipe/período, título com nº azul, resumo, frase + foto histórica P&B (30-36%) sincronizados */}
             <header className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3 sm:px-4 sm:py-3">
-              <div className="flex flex-col gap-2.5 md:flex-row md:items-start md:justify-between md:gap-4">
+              <motion.div
+                key={activeItem.lesson.slug}
+                initial={reducedMotion ? false : { opacity: 0.68, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={
+                  reducedMotion ? { duration: 0 } : GINGA_TRANSITIONS.micro
+                }
+                className="flex flex-col gap-2.5 md:flex-row md:items-start md:justify-between md:gap-4"
+              >
                 <div className="min-w-0 flex-1 flex flex-col gap-1.5">
                   {/* Equipe e período + classificação discreta */}
                   <div className="flex flex-wrap items-center gap-2">
@@ -433,13 +449,14 @@ export function PlaybookCatalogView() {
                   <h1 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--color-text-primary)] leading-[1.12] line-clamp-2">
                     <span className="font-mono text-[#2F6BFF] mr-2 tabular-nums">
                       {String(activeItem.indexNumber).padStart(2, "0")}
-                    </span>
+                    </span>{" "}
                     {activeItem.plus.headline}
                   </h1>
 
                   {/* Foto compacta no celular logo abaixo do título */}
                   <div className="block md:hidden pt-0.5">
                     <PlaybookHistoricalMedia
+                      key={`mob-${activeItem.lesson.slug}`}
                       photo={activeItem.photo}
                       team={activeItem.lesson.team}
                       period={activeItem.lesson.period}
@@ -488,6 +505,7 @@ export function PlaybookCatalogView() {
                 {/* Foto histórica horizontal em P&B (30–36% da largura em desktop/tablet) */}
                 <div className="hidden md:block md:w-[31%] md:min-w-[230px] md:max-w-[290px] shrink-0">
                   <PlaybookHistoricalMedia
+                    key={`desk-${activeItem.lesson.slug}`}
                     photo={activeItem.photo}
                     team={activeItem.lesson.team}
                     period={activeItem.lesson.period}
@@ -495,7 +513,7 @@ export function PlaybookCatalogView() {
                     compact
                   />
                 </div>
-              </div>
+              </motion.div>
             </header>
 
             {/* Abaixo: Prancheta 2D como elemento principal + coluna de 248px (princípios, estrutura, onde olhar) */}
@@ -695,7 +713,7 @@ export function PlaybookCatalogView() {
                 </div>
               )}
             </section>
-          </main>
+          </section>
         </div>
       )}
 

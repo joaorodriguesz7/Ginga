@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LayoutGroup, motion } from "motion/react";
 import {
   ArrowLeftRight,
   Play,
@@ -23,11 +24,13 @@ import {
   Badge,
   BottomSheet,
   Button,
+  GINGA_EASE,
   Input,
   Surface,
   TeamIndicator,
   useToast,
 } from "@/design-system";
+import { useMotionPreference } from "@/lib/motionPreference";
 
 export interface TeamsLineupViewProps {
   session: PeladaSession;
@@ -45,9 +48,11 @@ export function TeamsLineupView({
   onBackToSetup,
 }: TeamsLineupViewProps) {
   const { pushToast } = useToast();
+  const { reducedMotion } = useMotionPreference();
   const [selectedPlayerId, setSelectedPlayerId] = React.useState<string | null>(null);
   const [manageSheetOpen, setManageSheetOpen] = React.useState(false);
   const [latePlayerName, setLatePlayerName] = React.useState("");
+  const [drawRevealSeq, setDrawRevealSeq] = React.useState(0);
 
   const playerMap = React.useMemo(() => getPlayerMap(session.players), [session.players]);
   const cap = getTeamCapacity(session.format);
@@ -131,6 +136,7 @@ export function TeamsLineupView({
                 leftIcon={<Shuffle className="h-3.5 w-3.5" />}
                 onClick={() => {
                   setSelectedPlayerId(null);
+                  setDrawRevealSeq((n) => n + 1);
                   onReshuffle();
                 }}
               >
@@ -173,7 +179,8 @@ export function TeamsLineupView({
         )}
       </div>
 
-      {/* Times em campo (indices 0 e 1) e próxima equipe */}
+      {/* Times em campo (indices 0 e 1) e próxima equipe — deslocamento curto por ID estável */}
+      <LayoutGroup id="competicoes-teams-lineup">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {orderedTeams.map((team, idx) => {
           const isPlayingNow = idx < 2;
@@ -226,13 +233,33 @@ export function TeamsLineupView({
               )}
 
               <ul className="flex flex-col gap-1.5">
-                {team.playerIds.map((pid) => {
+                {team.playerIds.map((pid, playerIdx) => {
                   const player = playerMap.get(pid);
                   if (!player) return null;
                   const isSelected = selectedPlayerId === pid;
                   const isGk = activeGkId === pid;
                   return (
-                    <li key={pid} className="flex items-center gap-1.5">
+                    <motion.li
+                      key={pid}
+                      layout={reducedMotion ? false : "position"}
+                      layoutId={reducedMotion ? undefined : `pelada-player-${pid}`}
+                      initial={
+                        reducedMotion
+                          ? false
+                          : { opacity: 0.55, y: drawRevealSeq > 0 ? 6 : 4 }
+                      }
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={
+                        reducedMotion
+                          ? { duration: 0 }
+                          : {
+                              duration: 0.22,
+                              delay: Math.min(playerIdx * 0.018, 0.11),
+                              ease: GINGA_EASE.coverSettle,
+                            }
+                      }
+                      className="flex items-center gap-1.5"
+                    >
                       <button
                         type="button"
                         onClick={() => handlePlayerTap(pid)}
@@ -265,7 +292,7 @@ export function TeamsLineupView({
                           <Shield className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       )}
-                    </li>
+                    </motion.li>
                   );
                 })}
               </ul>
@@ -289,23 +316,31 @@ export function TeamsLineupView({
               if (!player) return null;
               const isSelected = selectedPlayerId === pid;
               return (
-                <button
+                <motion.button
                   key={pid}
+                  layout={reducedMotion ? false : "position"}
+                  layoutId={reducedMotion ? undefined : `pelada-player-${pid}`}
+                  transition={
+                    reducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.22, ease: GINGA_EASE.coverSettle }
+                  }
                   type="button"
                   onClick={() => handlePlayerTap(pid)}
-                  className={`min-h-[40px] px-3.5 rounded-[var(--radius-md)] border text-sm font-medium cursor-pointer ${
+                  className={`min-h-[44px] px-3.5 rounded-[var(--radius-md)] border text-sm font-medium cursor-pointer ${
                     isSelected
                       ? "border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-white"
                       : "border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)]"
                   }`}
                 >
                   {player.name}
-                </button>
+                </motion.button>
               );
             })}
           </div>
         </Surface>
       )}
+      </LayoutGroup>
 
       {/* Ação principal na zona do polegar */}
       <div className="pt-2">

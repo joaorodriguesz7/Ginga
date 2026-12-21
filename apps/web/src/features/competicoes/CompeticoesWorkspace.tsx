@@ -52,12 +52,40 @@ export function CompeticoesWorkspace() {
   const [view, setView] = React.useState<WorkspaceView>("hub");
   const [activeSessionId, setActiveSessionId] = React.useState<string | null>(null);
 
+  const sessionsRef = React.useRef<PeladaSession[]>([]);
+  const activeSessionIdRef = React.useRef<string | null>(null);
+  const saveChainRef = React.useRef<Promise<void>>(Promise.resolve());
+  const autoResumedRef = React.useRef(false);
+
+  sessionsRef.current = sessions;
+  activeSessionIdRef.current = activeSessionId;
+
   const refreshSessions = React.useCallback(async () => {
     const res = await loadPeladaSessions();
+    sessionsRef.current = res.sessions;
     setSessions(res.sessions);
     setStorageMode(res.storageMode);
     setCorruptedWarning(res.corruptedCount);
     setLoaded(true);
+
+    // Retomada direta a partir do link "Retomar" da Home (`/competicoes?retomar=1`)
+    if (!autoResumedRef.current && typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("retomar") === "1") {
+        autoResumedRef.current = true;
+        const ongoing = res.sessions.find((s) => s.status !== "finished");
+        if (ongoing) {
+          activeSessionIdRef.current = ongoing.id;
+          setActiveSessionId(ongoing.id);
+          setView("session");
+        }
+        try {
+          window.history.replaceState(null, "", "/competicoes");
+        } catch {
+          // ignora se history indisponível
+        }
+      }
+    }
   }, []);
 
   React.useEffect(() => {
@@ -80,28 +108,54 @@ export function CompeticoesWorkspace() {
 
   const persistSession = React.useCallback(
     async (next: PeladaSession) => {
-      // Atualização otimista imediata para resposta instantânea ao toque
-      setSessions((prev) => [next, ...prev.filter((s) => s.id !== next.id)]);
-      const res = await savePeladaSession(next);
-      if (res.conflict && res.latestSession) {
-        setSessions((prev) => [
-          res.latestSession!,
-          ...prev.filter((s) => s.id !== res.latestSession!.id),
-        ]);
-        pushToast({
-          title: "Sessão atualizada em outra aba",
-          description: "Recarregamos a versão mais recente para evitar perda de dados.",
-          tone: "info",
-        });
-      } else if (!res.ok) {
-        pushToast({
-          title: "Armazenamento local indisponível",
-          description: res.error ?? "Alterações mantidas temporariamente em memória.",
-          tone: "error",
-        });
-      }
+      // Atualização otimista síncrona em ref + estado para nunca perder cliques rápidos
+      sessionsRef.current = [
+        next,
+        ...sessionsRef.current.filter((s) => s.id !== next.id),
+      ];
+      setSessions(sessionsRef.current);
+
+      // Fila sequencial de gravação evita conflitos artificiais de revisão em cliques rápidos
+      saveChainRef.current = saveChainRef.current.then(async () => {
+        const res = await savePeladaSession(next);
+        if (res.conflict && res.latestSession) {
+          sessionsRef.current = [
+            res.latestSession,
+            ...sessionsRef.current.filter((s) => s.id !== res.latestSession!.id),
+          ];
+          setSessions(sessionsRef.current);
+          pushToast({
+            title: "Sessão atualizada em outra aba",
+            description:
+              "Recarregamos a versão mais recente para evitar perda de dados.",
+            tone: "info",
+          });
+        } else if (!res.ok) {
+          pushToast({
+            title: "Armazenamento local indisponível",
+            description:
+              res.error ?? "Alterações mantidas temporariamente em memória.",
+            tone: "error",
+          });
+        }
+      });
+
+      await saveChainRef.current;
     },
     [pushToast]
+  );
+
+  const mutateActiveSession = React.useCallback(
+    (updater: (current: PeladaSession) => PeladaSession) => {
+      const currentId = activeSessionIdRef.current;
+      if (!currentId) return;
+      const current = sessionsRef.current.find((s) => s.id === currentId);
+      if (!current) return;
+      const next = updater(current);
+      if (next === current) return;
+      void persistSession(next);
+    },
+    [persistSession]
   );
 
   const handleCreatePelada = (seedFrom?: PeladaSession) => {
@@ -232,6 +286,7 @@ export function CompeticoesWorkspace() {
         <LiveMatchView
           session={activeSession}
           onChangeSession={(next) => void persistSession(next)}
+          onMutateSession={mutateActiveSession}
           onFinishMatch={handleFinishMatch}
           onExitFocusToHub={() => setView("hub")}
         />

@@ -30,6 +30,20 @@ Centralizado em [`apps/web/src/design-system/motion.ts`](../apps/web/src/design-
 
 ## 3. Personalidade de Movimento por Pilar
 
-- **GINGA Competições**: prioridade absoluta para **velocidade operacional** (feedback de 100 ms, confirmação instantânea de gol, `BottomSheet` ágil com uma mão).
-- **GINGA Playbook**: movimento **didático e contínuo** (`tacticalSpring` com controle de velocidade `0.5x / 1x / 1.5x` para facilitar leitura espacial em 2D).
-- **GINGA Vision**: precisão analítica no Modo 01 (avanço quadro a quadro sem interpolação falsa) e transições cinematográficas coordenadas nos Modos 02–03 (planejadas para Fases 6–7).
+- **GINGA Competições**: prioridade absoluta para **velocidade operacional** (feedback de 100 ms, confirmação instantânea de gol sem deslocar alvo sob o polegar, rolagem vertical mascarada apenas no dígito alterado em `NumberDisplay`, deslocamento curto por ID estável no sorteio/empréstimo/rodízio e `BottomSheet` com foco contido e retorno ao acionador).
+- **GINGA Playbook**: movimento **didático e determinístico** com o relógio 2D único (`0.5x / 1x / 1.5x`), indicador deslizante na lista, troca sincronizada de foto e título (`key={photo.src}`, zero flash de foto anterior) e hierarquia progressiva sem atraso (`espaço útil → jogador → opção de passe`).
+- **GINGA Vision**: precisão analítica no Modo 01 (avanço quadro a quadro sem interpolação falsa), transição guiada **Vídeo → Campo 3D** (pontos de apoio + linhas reprojetadas no retângulo útil real, dissolução em `210 ms`, acomodação de câmera em `540 ms`, corte suave honesto quando a geometria não sustenta correspondência e interrupção imediata) e câmeras 3D pelo caminho curto canceladas no primeiro gesto do usuário.
+
+---
+
+## 4. Calibração Editorial, Preferência Local e Orçamento (Fase 7 v2)
+
+| Camada / Gesto | Curva / Duração Calibrada | Comportamento e Interrupção |
+| :--- | :--- | :--- |
+| **Acomodação editorial (`--ease-cover-settle`)** | `cubic-bezier(0.19, 0.93, 0.24, 1)` | Troca de pôsteres (`560 ms` desktop / `240 ms` mobile), retorno de arraste (`220 ms`), FLIP `Galeria ↔ Índice` (`380 ms`), câmeras 3D (`480–540 ms`). |
+| **Deslocamento / dissolução (`--ease-cover-shift`)** | `cubic-bezier(0.33, 0, 0.12, 1)` | Troca vertical de título (`160–240 ms`), dissolução do quadro congelado Vídeo → Campo 3D (`210 ms`). |
+| **Abertura da capa (desktop)** | `≤ 860 ms` (`1×/sessão`) | Links e `<h1>` presentes desde o 1º quadro; interrompida imediatamente no primeiro gesto; desativada em mobile, touch e movimento reduzido. |
+| **Arraste horizontal na capa** | Limiar `8 px`, `touch-action: pan-y pinch-zoom` | 3 nós DOM estáveis, camadas isoladas (`--drag-x` sem `setState` por pixel), captura tardia, supressão apenas do clique residual e limpeza em `pointercancel`/`blur`/`resize`. |
+| **Seção `#arquibancada` (desktop)** | `130 svh`, `--story-p` via `IntersectionObserver` + RAF único | Escala `0,75 → 1,21` + afastamento lateral até `±50%`, bidirecional e interrompida fora da viewport; estática no mobile (`0 B` de recortes laterais). |
+| **Preferência de movimento reduzido** | `prefers-reduced-motion` + toggle local (`ginga.reduced-motion.v1`) | Sincronizada em CSS (`[data-reduced-motion="true"]`), `<MotionConfig>`, Home, Competições, Playbook (modo passo a passo) e Vision 3D (transições instantâneas). |
+| **Degradação adaptativa com histerese** | [`perfDegradation.ts`](../apps/web/src/lib/perfDegradation.ts) | Ativa apenas durante animações/transições (zero RAF ocioso). Em queda sustentada (`> 33 ms`), reduz movimento periférico na capa e derruba DPR 3D (`1,5 → 1`) + sombras de contato no Vision. |

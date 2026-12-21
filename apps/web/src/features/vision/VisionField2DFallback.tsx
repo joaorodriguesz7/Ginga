@@ -396,6 +396,15 @@ export function VisionField2DFallback({
                     strokeDasharray="0.9 0.7"
                   />
                 )}
+                {isSimulation && (
+                  <polygon
+                    points="0,-2.35 2.35,0 0,2.35 -2.35,0"
+                    fill="none"
+                    stroke="#00D1FF"
+                    strokeWidth={0.42}
+                    strokeDasharray="0.85 0.55"
+                  />
+                )}
                 <circle
                   r={1.65}
                   fill={col}

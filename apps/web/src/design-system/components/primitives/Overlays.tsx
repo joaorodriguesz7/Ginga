@@ -15,6 +15,9 @@ function useModalFocusTrap(
   panelRef: React.RefObject<HTMLDivElement | null>,
   onClose: () => void
 ) {
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
+
   React.useEffect(() => {
     if (!open) return;
     const previousFocus = document.activeElement as HTMLElement | null;
@@ -32,7 +35,7 @@ function useModalFocusTrap(
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== "Tab" || !panel) return;
@@ -59,9 +62,11 @@ function useModalFocusTrap(
     return () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("keydown", onKey);
-      previousFocus?.focus?.();
+      if (previousFocus && document.contains(previousFocus)) {
+        previousFocus.focus();
+      }
     };
-  }, [open, panelRef, onClose]);
+  }, [open, panelRef]);
 }
 
 /* --- Dialog --- */

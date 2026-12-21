@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LayoutGroup, motion } from "motion/react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -21,9 +22,11 @@ import {
   Button,
   Dialog,
   formatMatchClock,
+  GINGA_EASE,
   Surface,
   TeamIndicator,
 } from "@/design-system";
+import { useMotionPreference } from "@/lib/motionPreference";
 
 export interface BetweenMatchesViewProps {
   session: PeladaSession;
@@ -38,6 +41,7 @@ export function BetweenMatchesView({
   onStartNextMatch,
   onFinishSession,
 }: BetweenMatchesViewProps) {
+  const { reducedMotion } = useMotionPreference();
   const [loanToEditPlayerId, setLoanToEditPlayerId] = React.useState<string | null>(null);
   const [confirmEndSession, setConfirmEndSession] = React.useState(false);
 
@@ -165,59 +169,91 @@ export function BetweenMatchesView({
           </div>
         )}
 
-        {/* Escalações lado a lado */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {[
-            {
-              team: nextHome,
-              ids: plan.homeLineupIds,
-              gkId: plan.homeGoalkeeper.playerId,
-            },
-            {
-              team: nextAway,
-              ids: plan.awayLineupIds,
-              gkId: plan.awayGoalkeeper.playerId,
-            },
-          ].map(({ team, ids, gkId }) => {
-            if (!team) return null;
-            const loanSet = new Set(plan.plannedLoans.map((l) => l.playerId));
-            return (
-              <div
-                key={team.id}
-                className="rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] p-3"
-              >
-                <TeamIndicator
-                  name={team.name}
-                  shortName={team.shortCode}
-                  color={team.colorHex}
-                  playerCount={ids.length}
-                />
-                <ul className="mt-2.5 flex flex-wrap gap-1.5">
-                  {ids.map((pid) => {
-                    const p = playerMap.get(pid);
-                    if (!p) return null;
-                    const isGk = gkId === pid;
-                    const isLoan = loanSet.has(pid);
-                    return (
-                      <li
-                        key={pid}
-                        className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-1 text-xs ${
-                          isLoan
-                            ? "border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] text-[var(--color-text-primary)]"
-                            : "border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)]"
-                        }`}
-                      >
-                        <span>{p.name}</span>
-                        {isGk && <span className="font-mono text-[10px] text-[#FCA5A5]">GOL</span>}
-                        {isLoan && <span className="font-mono text-[10px] text-[#67E8F9]">EMP</span>}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
+        {/* Escalações lado a lado — anima mudança de posição/empréstimo por ID estável */}
+        <LayoutGroup id="competicoes-between-lineups">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {[
+              {
+                team: nextHome,
+                ids: plan.homeLineupIds,
+                gkId: plan.homeGoalkeeper.playerId,
+              },
+              {
+                team: nextAway,
+                ids: plan.awayLineupIds,
+                gkId: plan.awayGoalkeeper.playerId,
+              },
+            ].map(({ team, ids, gkId }) => {
+              if (!team) return null;
+              const loanMap = new Map(
+                plan.plannedLoans.map((l) => [l.playerId, l])
+              );
+              return (
+                <div
+                  key={team.id}
+                  className="rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] p-3"
+                >
+                  <TeamIndicator
+                    name={team.name}
+                    shortName={team.shortCode}
+                    color={team.colorHex}
+                    playerCount={ids.length}
+                  />
+                  <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                    {ids.map((pid) => {
+                      const p = playerMap.get(pid);
+                      if (!p) return null;
+                      const isGk = gkId === pid;
+                      const loan = loanMap.get(pid);
+                      const isLoan = Boolean(loan);
+                      const fromTeam = loan?.fromTeamId
+                        ? teamMap.get(loan.fromTeamId)
+                        : null;
+                      return (
+                        <motion.li
+                          key={pid}
+                          layout={reducedMotion ? false : "position"}
+                          layoutId={
+                            reducedMotion ? undefined : `between-player-${pid}`
+                          }
+                          transition={
+                            reducedMotion
+                              ? { duration: 0 }
+                              : { duration: 0.22, ease: GINGA_EASE.coverSettle }
+                          }
+                          className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-1 text-xs ${
+                            isLoan
+                              ? "border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] text-[var(--color-text-primary)]"
+                              : "border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)]"
+                          }`}
+                        >
+                          <span>{p.name}</span>
+                          {isGk && (
+                            <span className="font-mono text-[10px] text-[#FCA5A5]">
+                              GOL
+                            </span>
+                          )}
+                          {isLoan && (
+                            <span
+                              title={
+                                fromTeam
+                                  ? `Emprestado de ${fromTeam.name}`
+                                  : "Emprestado da fila"
+                              }
+                              className="font-mono text-[10px] text-[#67E8F9]"
+                            >
+                              {fromTeam ? `EMP·${fromTeam.shortCode}` : "EMP·FILA"}
+                            </span>
+                          )}
+                        </motion.li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        </LayoutGroup>
 
         {/* Ação principal: 1 toque para iniciar próxima partida */}
         <Button

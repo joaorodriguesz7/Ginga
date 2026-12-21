@@ -12,9 +12,13 @@ import {
 } from "lucide-react";
 import type {
   CalibrationStatus,
+  MomentSpatialRevision,
+  PitchReferenceCorrespondence,
   Point2D,
   SupportBoundsMeters,
 } from "@ginga/contracts";
+import { useMotionPreference } from "@/lib/motionPreference";
+import { useSustainedPerfDegradation } from "@/lib/perfDegradation";
 import {
   VisionField2DFallback,
   type TacticalFieldActorItem,
@@ -22,6 +26,7 @@ import {
   type TacticalFieldPassItem,
 } from "./VisionField2DFallback";
 import type { FieldCameraPreset } from "./VisionField3DScene";
+import { VisionFieldTransitionOverlay } from "./VisionFieldTransitionOverlay";
 
 const DynamicVisionField3DScene = dynamic(
   () => import("./VisionField3DScene"),
@@ -40,7 +45,6 @@ function detectWebGLAvailability(): { available: boolean; reason: string | null 
     return { available: false, reason: "renderização fora do navegador" };
   }
   try {
-    // Permite simular ausência de WebGL em auditorias e testes sem modificar código
     if (
       (window as unknown as { __GINGA_DISABLE_WEBGL__?: boolean })
         .__GINGA_DISABLE_WEBGL__
@@ -58,7 +62,6 @@ function detectWebGLAvailability(): { available: boolean; reason: string | null 
     if (!gl) {
       return { available: false, reason: "WebGL indisponível neste dispositivo" };
     }
-    // Libera contexto de sondagem imediatamente para não consumir slots WebGL
     const loseExt = (gl as WebGLRenderingContext).getExtension(
       "WEBGL_lose_context"
     );
@@ -95,6 +98,16 @@ class WebGLErrorBoundary extends React.Component<
   }
 }
 
+export interface VisionFieldEntryTransition {
+  /** Identificador único da entrada (incrementa ao abrir Campo 3D a partir do vídeo) */
+  nonce: number;
+  frozenFrameUrl: string | null;
+  videoWidth: number;
+  videoHeight: number;
+  correspondences: readonly PitchReferenceCorrespondence[];
+  homographyPitchToImg: MomentSpatialRevision["homography_pitch_to_img"];
+}
+
 export interface VisionFieldStageProps {
   actors: readonly TacticalFieldActorItem[];
   passes?: readonly TacticalFieldPassItem[];
@@ -112,6 +125,8 @@ export interface VisionFieldStageProps {
   compareShowOrigins?: boolean;
   measuredDistanceM?: number | null;
   isSimulation?: boolean;
+  /** Configuração opcional da transição guiada Vídeo → Campo 3D */
+  entryTransition?: VisionFieldEntryTransition | null;
 }
 
 const CAMERA_PRESETS: Array<{
@@ -128,8 +143,10 @@ const CAMERA_PRESETS: Array<{
 /**
  * Palco unificado 3D/2D do Campo Tático (Modos 02 e 03):
  * - Carrega Three.js/R3F exclusivamente sob demanda via `next/dynamic(..., { ssr: false })`.
- * - Mantém 1 canvas por vez e oferece fallback tático 2D completo se WebGL falhar.
- * - Preserva a mesma câmera ao alternar entre Momento original e Simulação no modo Comparar.
+ * - Mantém 1 canvas por vez e preserva exatamente a mesma câmera ao alternar
+ *   entre Momento original e Simulação no modo Comparar.
+ * - Adapta DPR 1,5 → 1 e simplifica sombras sob queda sustentada com histerese.
+ * - Hospeda a transição guiada Vídeo → Campo 3D sem bloquear interação nem WebGL off.
  */
 export function VisionFieldStage({
   actors,
@@ -148,7 +165,10 @@ export function VisionFieldStage({
   compareShowOrigins = false,
   measuredDistanceM = null,
   isSimulation = false,
+  entryTransition = null,
 }: VisionFieldStageProps) {
+  const { reducedMotion } = useMotionPreference();
+
   const [cameraPreset, setCameraPreset] =
     React.useState<FieldCameraPreset>("orbital");
   const [cameraResetNonce, setCameraResetNonce] = React.useState(0);
@@ -158,7 +178,12 @@ export function VisionFieldStage({
     available: boolean;
     reason: string | null;
   }>({ checked: false, available: false, reason: null });
-  const [reducedMotion, setReducedMotion] = React.useState(false);
+
+  const [sceneReady, setSceneReady] = React.useState(false);
+  const [cameraAnimating, setCameraAnimating] = React.useState(false);
+  const [arrivalNonce, setArrivalNonce] = React.useState(0);
+  const [dismissedTransitionNonce, setDismissedTransitionNonce] =
+    React.useState(0);
 
   React.useEffect(() => {
     const probe = detectWebGLAvailability();
@@ -167,18 +192,60 @@ export function VisionFieldStage({
       available: probe.available,
       reason: probe.reason,
     });
-    if (typeof window !== "undefined" && window.matchMedia) {
-      setReducedMotion(
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      );
+    if (!probe.available) {
+      setSceneReady(true);
     }
   }, []);
 
   const handleWebGLUnavailable = React.useCallback((reason: string) => {
     setWebglState({ checked: true, available: false, reason });
+    setSceneReady(true);
   }, []);
 
   const use3D = webglState.checked && webglState.available && !prefer2D;
+
+  // Quando no fallback 2D, o palco está pronto imediatamente para dissolução limpa
+  React.useEffect(() => {
+    if (webglState.checked && !use3D) {
+      setSceneReady(true);
+    }
+  }, [webglState.checked, use3D]);
+
+  // Monitor de desempenho com histerese ativo SOMENTE durante transição de câmera 3D
+  const perfDegraded = useSustainedPerfDegradation({
+    active: use3D && cameraAnimating && !reducedMotion,
+    slowFrameThresholdMs: 33,
+    degradeSlowRatio: 0.25,
+    degradeWindowsRequired: 2,
+    recoverWindowsRequired: 3,
+    windowFrames: 20,
+  });
+
+  const dprCap: 1 | 1.5 = perfDegraded ? 1 : 1.5;
+
+  const entryOverlayActive = Boolean(
+    entryTransition &&
+      entryTransition.nonce > 0 &&
+      entryTransition.nonce !== dismissedTransitionNonce &&
+      calibrationStatus !== "unavailable" &&
+      !reducedMotion
+  );
+
+  const handleBeginDissolve = React.useCallback(() => {
+    if (use3D && !reducedMotion) {
+      setArrivalNonce((n) => n + 1);
+    }
+  }, [use3D, reducedMotion]);
+
+  const handleSceneReady = React.useCallback(() => {
+    setSceneReady(true);
+  }, []);
+
+  const handleTransitionComplete = React.useCallback(() => {
+    if (entryTransition) {
+      setDismissedTransitionNonce(entryTransition.nonce);
+    }
+  }, [entryTransition]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -228,7 +295,15 @@ export function VisionFieldStage({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
+          {use3D && perfDegraded && (
+            <span
+              role="status"
+              className="font-mono text-[10px] text-[var(--color-text-muted)]"
+            >
+              Modo leve 3D (DPR 1×)
+            </span>
+          )}
           {webglState.available && (
             <button
               type="button"
@@ -242,55 +317,78 @@ export function VisionFieldStage({
         </div>
       </div>
 
-      {/* Palco 3D dinâmico ou fallback 2D resiliente */}
-      {use3D ? (
-        <WebGLErrorBoundary onError={handleWebGLUnavailable}>
-          <DynamicVisionField3DScene
+      {/* Palco 3D dinâmico ou fallback 2D resiliente + transição guiada Vídeo → Campo */}
+      <div className="relative">
+        {use3D ? (
+          <WebGLErrorBoundary onError={handleWebGLUnavailable}>
+            <DynamicVisionField3DScene
+              actors={actors}
+              passes={passes}
+              activeBall={activeBall}
+              selectedActorId={selectedActorId}
+              secondaryActorId={secondaryActorId}
+              onSelectActor={onSelectActor}
+              cameraPreset={cameraPreset}
+              cameraResetNonce={cameraResetNonce}
+              interactionMode={interactionMode}
+              onPitchClick={onPitchClick}
+              onDragActor={onDragActor}
+              supportBoundsM={supportBoundsM}
+              calibrationStatus={calibrationStatus}
+              compareShowOrigins={compareShowOrigins}
+              measuredDistanceM={measuredDistanceM}
+              isSimulation={isSimulation}
+              reducedMotion={reducedMotion}
+              dprCap={dprCap}
+              perfDegraded={perfDegraded}
+              arrivalNonce={arrivalNonce}
+              onSceneReady={handleSceneReady}
+              onCameraTransitionActiveChange={setCameraAnimating}
+              onWebGLUnavailable={handleWebGLUnavailable}
+            />
+          </WebGLErrorBoundary>
+        ) : (
+          <VisionField2DFallback
             actors={actors}
             passes={passes}
             activeBall={activeBall}
             selectedActorId={selectedActorId}
             secondaryActorId={secondaryActorId}
             onSelectActor={onSelectActor}
-            cameraPreset={cameraPreset}
-            cameraResetNonce={cameraResetNonce}
             interactionMode={interactionMode}
             onPitchClick={onPitchClick}
             onDragActor={onDragActor}
             supportBoundsM={supportBoundsM}
             calibrationStatus={calibrationStatus}
+            leftGoalLabel={leftGoalLabel}
+            rightGoalLabel={rightGoalLabel}
             compareShowOrigins={compareShowOrigins}
             measuredDistanceM={measuredDistanceM}
             isSimulation={isSimulation}
-            reducedMotion={reducedMotion}
-            onWebGLUnavailable={handleWebGLUnavailable}
+            fallbackReason={
+              prefer2D
+                ? null
+                : webglState.reason ?? "WebGL indisponível neste navegador"
+            }
           />
-        </WebGLErrorBoundary>
-      ) : (
-        <VisionField2DFallback
-          actors={actors}
-          passes={passes}
-          activeBall={activeBall}
-          selectedActorId={selectedActorId}
-          secondaryActorId={secondaryActorId}
-          onSelectActor={onSelectActor}
-          interactionMode={interactionMode}
-          onPitchClick={onPitchClick}
-          onDragActor={onDragActor}
-          supportBoundsM={supportBoundsM}
-          calibrationStatus={calibrationStatus}
-          leftGoalLabel={leftGoalLabel}
-          rightGoalLabel={rightGoalLabel}
-          compareShowOrigins={compareShowOrigins}
-          measuredDistanceM={measuredDistanceM}
-          isSimulation={isSimulation}
-          fallbackReason={
-            prefer2D
-              ? null
-              : webglState.reason ?? "WebGL indisponível neste navegador"
-          }
-        />
-      )}
+        )}
+
+        {entryTransition && (
+          <VisionFieldTransitionOverlay
+            active={entryOverlayActive}
+            stageReady={sceneReady}
+            reducedMotion={reducedMotion}
+            frozenFrameUrl={entryTransition.frozenFrameUrl}
+            videoWidth={entryTransition.videoWidth}
+            videoHeight={entryTransition.videoHeight}
+            correspondences={entryTransition.correspondences}
+            homographyPitchToImg={entryTransition.homographyPitchToImg}
+            calibrationStatus={calibrationStatus}
+            onBeginDissolve={handleBeginDissolve}
+            onComplete={handleTransitionComplete}
+          />
+        )}
+      </div>
 
       {/* Legenda de orientação, projeção 2,5D e procedência */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-3 py-1.5 font-mono text-[10px] text-[var(--color-text-muted)]">
@@ -304,22 +402,21 @@ export function VisionFieldStage({
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-[#10B981]" /> Goleiro
           </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#E2E8F0]" /> Árbitro
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#94A3B8]" /> Desconhecida
-          </span>
-          {!isSimulation && (
-            <span className="inline-flex items-center gap-1 text-[#FDE68A]">
-              <span className="h-2 w-2 rounded-full border border-[#F59E0B]" />{" "}
-              Anel âmbar = posição estimada
+          {isSimulation ? (
+            <span className="inline-flex items-center gap-1 text-[#67E8F9]">
+              <span className="inline-block h-2 w-2 rotate-45 border border-[#00D1FF]" />
+              Hipótese simulada (tracejado + losango)
+            </span>
+          ) : (
+            <span>
+              {calibrationStatus === "valid"
+                ? "Escala e controle confirmados (105 × 68 m)"
+                : "Posição estimada · Medições em metros bloqueadas"}
             </span>
           )}
         </div>
         <span>
-          Projeção tática 2,5D (X: 0→105 m · Y: 0→68 m · {leftGoalLabel} ↔{" "}
-          {rightGoalLabel})
+          {leftGoalLabel} ↔ {rightGoalLabel}
         </span>
       </div>
     </div>

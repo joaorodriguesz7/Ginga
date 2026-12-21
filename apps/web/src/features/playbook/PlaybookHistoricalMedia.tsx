@@ -15,6 +15,9 @@ export interface PlaybookHistoricalMediaProps {
  * Exibe fotografia histórica local verificada em P&B com ponto focal por foto
  * (preservando rostos) e fallback editorial tipográfico do ano quando a foto
  * estiver pendente ou falhar no carregamento.
+ *
+ * Troca sincronizada (Fase 7): usa `key={photo.src}` para descartar imediatamente
+ * o bitmap anterior e impedir que a foto de outra equipe apareça com o novo treinador.
  */
 export function PlaybookHistoricalMedia({
   photo,
@@ -24,9 +27,23 @@ export function PlaybookHistoricalMedia({
   compact = false,
 }: PlaybookHistoricalMediaProps) {
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = React.useState<string | null>(null);
+  const imgRef = React.useRef<HTMLImageElement | null>(null);
+
+  const currentSrc = photo?.src ?? null;
+
+  React.useLayoutEffect(() => {
+    if (!currentSrc) return;
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoadedSrc(currentSrc);
+    }
+  }, [currentSrc]);
+
   const canShowImage = Boolean(photo && failedSrc !== photo.src);
 
   if (canShowImage && photo) {
+    const isReady = loadedSrc === photo.src;
     return (
       <figure className="flex flex-col gap-1">
         <div
@@ -36,6 +53,8 @@ export function PlaybookHistoricalMedia({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            key={photo.src}
+            ref={imgRef}
             src={photo.src}
             srcSet={`${photo.srcSm} 480w, ${photo.src} 840w`}
             sizes="(max-width: 767px) 92vw, (max-width: 1100px) 38vw, 310px"
@@ -44,9 +63,12 @@ export function PlaybookHistoricalMedia({
             alt={photo.alt}
             loading="eager"
             decoding="async"
+            onLoad={() => setLoadedSrc(photo.src)}
             onError={() => setFailedSrc(photo.src)}
             style={{ objectPosition: photo.focalPoint }}
-            className="h-full w-full object-cover grayscale contrast-[1.06]"
+            className={`h-full w-full object-cover grayscale contrast-[1.06] transition-opacity duration-[var(--duration-micro)] ${
+              isReady ? "opacity-100" : "opacity-0"
+            }`}
           />
           <div
             aria-hidden="true"

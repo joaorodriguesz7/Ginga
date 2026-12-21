@@ -36,6 +36,14 @@ export interface VisionField3DSceneProps {
   measuredDistanceM?: number | null;
   isSimulation?: boolean;
   reducedMotion?: boolean;
+  /** DPR máximo adaptativo (1.5 normal, 1 sob queda sustentada de desempenho) */
+  dprCap?: 1 | 1.5;
+  /** Degradação sustentada: simplifica sombras de contato e material */
+  perfDegraded?: boolean;
+  /** Dispara acomodação de entrada a partir da região de apoio ao concluir dissolução */
+  arrivalNonce?: number;
+  onSceneReady?: () => void;
+  onCameraTransitionActiveChange?: (active: boolean) => void;
   onWebGLUnavailable: (reason: string) => void;
 }
 
@@ -53,11 +61,8 @@ const TEAM_HEX: Record<TeamId, string> = {
 };
 
 /**
- * Converte coordenadas do modelo explícito FIFA 105 × 68 m (`origin: "top_left"`)
- * para o espaço 3D centrado na origem do gramado:
- * - X3D = x_m - 52.5 (-52.5 gol esquerdo → +52.5 gol direito)
- * - Z3D = y_m - 34.0 (-34.0 lateral superior → +34.0 lateral inferior)
- * - Y3D = elevação sobre o gramado
+ * Converte coordenadas FIFA 105 × 68 m (`origin: "top_left"`)
+ * para espaço 3D centrado na origem do gramado.
  */
 function pitchTo3D(pt: Point2D, y = 0): [number, number, number] {
   return [pt.x - HALF_L, y, pt.y - HALF_W];
@@ -67,6 +72,150 @@ function worldXZToPitch(x3d: number, z3d: number): Point2D {
   const x = Math.max(0, Math.min(PITCH_L, x3d + HALF_L));
   const y = Math.max(0, Math.min(PITCH_W, z3d + HALF_W));
   return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
+}
+
+/** Curva de acomodação editorial suave sem rebote (`coverSettle`) */
+function easeCoverSettle(t: number): number {
+  const clamped = Math.max(0, Math.min(1, t));
+  return 1 - Math.pow(1 - clamped, 3.4);
+}
+
+/* ============================================================================
+ * SHADER PROCEDURAL ORIGINAL DO GRAMADO (FASE 7 — COORDENADAS FIFA 105×68 m)
+ * - Faixas de corte reais em metros do campo (18 faixas de ~5,83 m)
+ * - Variação sutil de fibra com atenuação via `fwidth` (zero aliasing/moiré)
+ * - Linhas oficiais FIFA anti-aliased analiticamente no fragment shader
+ * - Zero névoa, zero bloom, zero pós-processamento borrando linhas
+ * ========================================================================== */
+
+const TURF_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vPitchM;
+  void main() {
+    // uv.x: 0..1 -> 0..105 m; uv.y: 0..1 -> 68..0 m (top_left origin)
+    vPitchM = vec2(uv.x * 105.0, (1.0 - uv.y) * 68.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const TURF_FRAGMENT_SHADER = /* glsl */ `
+  precision highp float;
+  varying vec2 vPitchM;
+  uniform float uSimTint;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  // Distância mínima até segmento de linha em metros
+  float sdSegment(vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a;
+    vec2 ba = b - a;
+    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(pa - ba * h);
+  }
+
+  // Distância até retângulo vazado [x0..x1] x [y0..y1]
+  float sdRectStroke(vec2 p, float x0, float y0, float x1, float y1) {
+    float dTop = sdSegment(p, vec2(x0, y0), vec2(x1, y0));
+    float dBot = sdSegment(p, vec2(x0, y1), vec2(x1, y1));
+    float dLeft = sdSegment(p, vec2(x0, y0), vec2(x0, y1));
+    float dRight = sdSegment(p, vec2(x1, y0), vec2(x1, y1));
+    return min(min(dTop, dBot), min(dLeft, dRight));
+  }
+
+  void main() {
+    vec2 p = vPitchM;
+    vec2 fwVec = fwidth(p);
+    float fw = max(max(fwVec.x, fwVec.y), 0.04);
+
+    // 1. Faixas de corte em coordenadas reais do campo (18 faixas = 5.833 m)
+    float stripeIndex = floor(p.x / (105.0 / 18.0));
+    float stripeAlt = mod(stripeIndex, 2.0);
+
+    // Base editorial escura de alta legibilidade para marcadores azuis, âmbar e ciano
+    vec3 turfDark = mix(vec3(0.068, 0.168, 0.125), vec3(0.062, 0.155, 0.180), uSimTint);
+    vec3 turfLight = mix(vec3(0.088, 0.210, 0.154), vec3(0.078, 0.192, 0.222), uSimTint);
+    vec3 baseColor = mix(turfDark, turfLight, stripeAlt);
+
+    // 2. Variação sutil de fibra controlada por derivada de tela (zero shimmering distante)
+    float detailFade = 1.0 - smoothstep(0.12, 0.65, fw);
+    float micro = (hash21(floor(p * 6.0)) - 0.5) * 0.022;
+    float crossGrain = sin(p.y * 5.2 + p.x * 0.6) * 0.008;
+    baseColor += (micro + crossGrain) * detailFade;
+
+    // Vinheta suave de borda apenas para hierarquia espacial (nunca névoa)
+    vec2 normCenter = (p - vec2(52.5, 34.0)) / vec2(52.5, 34.0);
+    float edgeShade = 1.0 - dot(normCenter, normCenter) * 0.09;
+    baseColor *= edgeShade;
+
+    // 3. Linhas oficiais FIFA (105 x 68 m) nítidas com controle de aliasing via fwidth
+    float d = 100.0;
+    // Perímetro e linha central
+    d = min(d, sdRectStroke(p, 0.12, 0.12, 104.88, 67.88));
+    d = min(d, sdSegment(p, vec2(52.5, 0.12), vec2(52.5, 67.88)));
+    // Círculo central (R = 9.15 m) e marca central
+    d = min(d, abs(length(p - vec2(52.5, 34.0)) - 9.15));
+    float centerDot = length(p - vec2(52.5, 34.0)) - 0.34;
+    // Grandes áreas (16.5 x 40.32) e pequenas áreas (5.5 x 18.32)
+    d = min(d, sdRectStroke(p, 0.12, 13.84, 16.5, 54.16));
+    d = min(d, sdRectStroke(p, 0.12, 24.84, 5.5, 43.16));
+    d = min(d, sdRectStroke(p, 88.5, 13.84, 104.88, 54.16));
+    d = min(d, sdRectStroke(p, 99.5, 24.84, 104.88, 43.16));
+    // Marcas de pênalti (11 m e 94 m)
+    float penDotL = length(p - vec2(11.0, 34.0)) - 0.30;
+    float penDotR = length(p - vec2(94.0, 34.0)) - 0.30;
+    // Meias-luas das grandes áreas (fora de x=16.5 e x=88.5)
+    if (p.x > 16.5) {
+      d = min(d, abs(length(p - vec2(11.0, 34.0)) - 9.15));
+    }
+    if (p.x < 88.5) {
+      d = min(d, abs(length(p - vec2(94.0, 34.0)) - 9.15));
+    }
+    // Arcos de escanteio (R = 1.0 m)
+    if (p.x < 2.2 && p.y < 2.2) d = min(d, abs(length(p - vec2(0.12, 0.12)) - 1.0));
+    if (p.x < 2.2 && p.y > 65.8) d = min(d, abs(length(p - vec2(0.12, 67.88)) - 1.0));
+    if (p.x > 102.8 && p.y < 2.2) d = min(d, abs(length(p - vec2(104.88, 0.12)) - 1.0));
+    if (p.x > 102.8 && p.y > 65.8) d = min(d, abs(length(p - vec2(104.88, 67.88)) - 1.0));
+
+    float lineHalfW = max(0.085, fw * 0.65);
+    float lineAlpha = 1.0 - smoothstep(lineHalfW - fw * 0.55, lineHalfW + fw * 0.85, d);
+    float dotDist = min(centerDot, min(penDotL, penDotR));
+    float dotAlpha = 1.0 - smoothstep(-fw * 0.6, fw * 0.6, dotDist);
+    float markMask = max(lineAlpha, dotAlpha);
+
+    vec3 lineColor = vec3(0.86, 0.90, 0.94);
+    vec3 finalCol = mix(baseColor, lineColor, markMask * 0.84);
+
+    gl_FragColor = vec4(finalCol, 1.0);
+  }
+`;
+
+function createContactShadowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const grad = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    size * 0.08,
+    size / 2,
+    size / 2,
+    size * 0.5
+  );
+  grad.addColorStop(0, "rgba(0, 0, 0, 0.52)");
+  grad.addColorStop(0.55, "rgba(0, 0, 0, 0.24)");
+  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
 }
 
 function buildPitchLinesGeometry(): THREE.BufferGeometry {
@@ -81,11 +230,9 @@ function buildPitchLinesGeometry(): THREE.BufferGeometry {
     pushSeg(x, y + h, x, y);
   };
 
-  // Perímetro e linha central
   pushRect(0, 0, PITCH_L, PITCH_W);
   pushSeg(HALF_L, 0, HALF_L, PITCH_W);
 
-  // Círculo central (R = 9,15 m)
   const circleSteps = 48;
   for (let i = 0; i < circleSteps; i++) {
     const a1 = (i / circleSteps) * Math.PI * 2;
@@ -98,13 +245,11 @@ function buildPitchLinesGeometry(): THREE.BufferGeometry {
     );
   }
 
-  // Grandes e pequenas áreas
   pushRect(0, 13.84, 16.5, 40.32);
   pushRect(0, 24.84, 5.5, 18.32);
   pushRect(PITCH_L - 16.5, 13.84, 16.5, 40.32);
   pushRect(PITCH_L - 5.5, 24.84, 5.5, 18.32);
 
-  // Meias-luas das grandes áreas
   const arcDy = Math.sqrt(9.15 * 9.15 - 5.5 * 5.5);
   const arcAng = Math.atan2(arcDy, 5.5);
   const arcSteps = 16;
@@ -136,21 +281,19 @@ function GoalFrame({ side }: { side: "left" | "right" }) {
   const x = side === "left" ? -HALF_L : HALF_L;
   const depth = side === "left" ? -2.2 : 2.2;
   const postMat = React.useMemo(
-    () => new THREE.MeshStandardMaterial({ color: "#CBD5E1", roughness: 0.4 }),
+    () => new THREE.MeshStandardMaterial({ color: "#E2E8F0", roughness: 0.36 }),
     []
   );
   React.useEffect(() => () => postMat.dispose(), [postMat]);
 
   return (
     <group position={[x, 0, 0]}>
-      {/* Postes */}
       <mesh position={[0, 1.22, -3.66]} material={postMat}>
         <cylinderGeometry args={[0.09, 0.09, 2.44, 8]} />
       </mesh>
       <mesh position={[0, 1.22, 3.66]} material={postMat}>
         <cylinderGeometry args={[0.09, 0.09, 2.44, 8]} />
       </mesh>
-      {/* Travessão */}
       <mesh
         position={[0, 2.44, 0]}
         rotation={[Math.PI / 2, 0, 0]}
@@ -158,7 +301,6 @@ function GoalFrame({ side }: { side: "left" | "right" }) {
       >
         <cylinderGeometry args={[0.09, 0.09, 7.32, 8]} />
       </mesh>
-      {/* Profundidade sutil da rede */}
       <mesh position={[depth / 2, 1.22, 0]}>
         <boxGeometry args={[Math.abs(depth), 2.4, 7.32]} />
         <meshBasicMaterial
@@ -172,36 +314,116 @@ function GoalFrame({ side }: { side: "left" | "right" }) {
   );
 }
 
+function computeCameraPose(
+  preset: FieldCameraPreset,
+  focusedPoint: Point2D | null
+): { pos: THREE.Vector3; target: THREE.Vector3 } {
+  if (preset === "top") {
+    return {
+      pos: new THREE.Vector3(0, 96, 0.01),
+      target: new THREE.Vector3(0, 0, 0),
+    };
+  }
+  if (preset === "sideline") {
+    return {
+      pos: new THREE.Vector3(0, 24, 60),
+      target: new THREE.Vector3(0, 0, 0),
+    };
+  }
+  if (preset === "focused" && focusedPoint) {
+    const [fx, , fz] = pitchTo3D(focusedPoint, 0);
+    return {
+      pos: new THREE.Vector3(fx, 15, fz + 22),
+      target: new THREE.Vector3(fx, 0.8, fz),
+    };
+  }
+  // Orbital padrão (perspectiva de transmissão tática elevada)
+  return {
+    pos: new THREE.Vector3(0, 46, 56),
+    target: new THREE.Vector3(0, 0, 0),
+  };
+}
+
+/**
+ * Controlador de câmera com interpolação pelo caminho curto, proteção de altura
+ * sobre o gramado, cancelamento imediato no primeiro gesto do usuário e zero
+ * trabalho contínuo em repouso (`frameloop="demand"`).
+ */
 function CameraAndOrbitRig({
   preset,
   resetNonce,
+  arrivalNonce,
+  supportBoundsM,
   focusedPoint,
   controlsDisabled,
+  reducedMotion,
+  onTransitionActiveChange,
 }: {
   preset: FieldCameraPreset;
   resetNonce: number;
+  arrivalNonce: number;
+  supportBoundsM: SupportBoundsMeters | null;
   focusedPoint: Point2D | null;
   controlsDisabled: boolean;
+  reducedMotion: boolean;
+  onTransitionActiveChange?: (active: boolean) => void;
 }) {
   const { camera, gl, invalidate } = useThree();
   const controlsRef = React.useRef<OrbitControls | null>(null);
+  const initializedRef = React.useRef(false);
+  const lastArrivalNonceRef = React.useRef(arrivalNonce);
+
+  const animRef = React.useRef<{
+    active: boolean;
+    startTs: number;
+    durationMs: number;
+    fromPos: THREE.Vector3;
+    toPos: THREE.Vector3;
+    fromTarget: THREE.Vector3;
+    toTarget: THREE.Vector3;
+  } | null>(null);
+
+  const notifyTransition = React.useCallback(
+    (active: boolean) => {
+      onTransitionActiveChange?.(active);
+    },
+    [onTransitionActiveChange]
+  );
+
+  const cancelAnimation = React.useCallback(() => {
+    if (animRef.current?.active) {
+      animRef.current.active = false;
+      notifyTransition(false);
+    }
+  }, [notifyTransition]);
 
   React.useEffect(() => {
     const controls = new OrbitControls(camera, gl.domElement);
-    controls.enableDamping = false; // `frameloop="demand"`: resposta imediata sem drenar GPU
-    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.enableDamping = false;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
     controls.minDistance = 12;
     controls.maxDistance = 165;
     controls.target.set(0, 0, 0);
+
     const onChange = () => invalidate();
+    const onUserStart = () => cancelAnimation();
+
     controls.addEventListener("change", onChange);
+    controls.addEventListener("start", onUserStart);
+    gl.domElement.addEventListener("pointerdown", onUserStart, { passive: true });
+    gl.domElement.addEventListener("wheel", onUserStart, { passive: true });
+
     controlsRef.current = controls;
     return () => {
+      cancelAnimation();
       controls.removeEventListener("change", onChange);
+      controls.removeEventListener("start", onUserStart);
+      gl.domElement.removeEventListener("pointerdown", onUserStart);
+      gl.domElement.removeEventListener("wheel", onUserStart);
       controls.dispose();
       controlsRef.current = null;
     };
-  }, [camera, gl, invalidate]);
+  }, [camera, gl, invalidate, cancelAnimation]);
 
   React.useEffect(() => {
     if (controlsRef.current) {
@@ -209,28 +431,118 @@ function CameraAndOrbitRig({
     }
   }, [controlsDisabled]);
 
+  // Transição suave entre presets de câmera (ou instantânea no 1º render / reducedMotion)
   React.useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
 
-    if (preset === "top") {
-      camera.position.set(0, 98, 0.01);
-      controls.target.set(0, 0, 0);
-    } else if (preset === "sideline") {
-      camera.position.set(0, 26, 62);
-      controls.target.set(0, 0, 0);
-    } else if (preset === "focused" && focusedPoint) {
-      const [fx, , fz] = pitchTo3D(focusedPoint, 0);
-      camera.position.set(fx, 14, fz + 22);
-      controls.target.set(fx, 0.8, fz);
-    } else {
-      // Orbital padrão (perspectiva de transmissão elevada)
-      camera.position.set(0, 48, 58);
-      controls.target.set(0, 0, 0);
+    const goal = computeCameraPose(preset, focusedPoint);
+
+    if (!initializedRef.current || reducedMotion) {
+      initializedRef.current = true;
+      cancelAnimation();
+      camera.position.copy(goal.pos);
+      controls.target.copy(goal.target);
+      controls.update();
+      invalidate();
+      return;
     }
-    controls.update();
+
+    animRef.current = {
+      active: true,
+      startTs: performance.now(),
+      durationMs: 480,
+      fromPos: camera.position.clone(),
+      toPos: goal.pos,
+      fromTarget: controls.target.clone(),
+      toTarget: goal.target,
+    };
+    notifyTransition(true);
     invalidate();
-  }, [camera, focusedPoint, invalidate, preset, resetNonce]);
+  }, [
+    camera,
+    focusedPoint,
+    invalidate,
+    preset,
+    resetNonce,
+    reducedMotion,
+    cancelAnimation,
+    notifyTransition,
+  ]);
+
+  // Acomodação tática após dissolução Vídeo → Campo 3D (450–650 ms, 540 ms alvo)
+  React.useEffect(() => {
+    if (arrivalNonce === lastArrivalNonceRef.current) return;
+    lastArrivalNonceRef.current = arrivalNonce;
+    const controls = controlsRef.current;
+    if (!controls || reducedMotion) return;
+
+    const goal = computeCameraPose(preset, focusedPoint);
+    const cx = supportBoundsM
+      ? Math.max(0, Math.min(PITCH_L, (supportBoundsM.min_x + supportBoundsM.max_x) / 2)) -
+        HALF_L
+      : 0;
+    const cz = supportBoundsM
+      ? Math.max(0, Math.min(PITCH_W, (supportBoundsM.min_y + supportBoundsM.max_y) / 2)) -
+        HALF_W
+      : 0;
+
+    // Ponto de chegada de apresentação alinhado à região calibrada (nunca atravessa o gramado)
+    const startPos = new THREE.Vector3(cx * 0.55, 30, Math.min(68, cz + 44));
+    const startTarget = new THREE.Vector3(cx * 0.65, 0, cz * 0.65);
+
+    camera.position.copy(startPos);
+    controls.target.copy(startTarget);
+    controls.update();
+
+    animRef.current = {
+      active: true,
+      startTs: performance.now(),
+      durationMs: 540,
+      fromPos: startPos,
+      toPos: goal.pos,
+      fromTarget: startTarget,
+      toTarget: goal.target,
+    };
+    notifyTransition(true);
+    invalidate();
+  }, [
+    arrivalNonce,
+    camera,
+    focusedPoint,
+    invalidate,
+    preset,
+    reducedMotion,
+    supportBoundsM,
+    notifyTransition,
+  ]);
+
+  useFrame(() => {
+    const anim = animRef.current;
+    const controls = controlsRef.current;
+    if (!anim || !anim.active || !controls) return;
+
+    const rawT = (performance.now() - anim.startTs) / anim.durationMs;
+    const eased = easeCoverSettle(rawT);
+
+    // Interpolação pelo caminho curto com elevação mínima garantida acima do gramado
+    const nextPos = anim.fromPos.clone().lerp(anim.toPos, eased);
+    const arcLift = Math.sin(Math.min(1, rawT) * Math.PI) * 3.5;
+    nextPos.y = Math.max(4.5, nextPos.y + arcLift);
+
+    camera.position.copy(nextPos);
+    controls.target.lerpVectors(anim.fromTarget, anim.toTarget, eased);
+    controls.update();
+
+    if (rawT >= 1) {
+      camera.position.copy(anim.toPos);
+      controls.target.copy(anim.toTarget);
+      controls.update();
+      anim.active = false;
+      notifyTransition(false);
+    }
+    invalidate();
+  });
 
   return null;
 }
@@ -329,22 +641,30 @@ function SceneContent({
   compareShowOrigins = false,
   measuredDistanceM = null,
   isSimulation = false,
+  reducedMotion = false,
+  perfDegraded = false,
+  arrivalNonce = 0,
+  onSceneReady,
+  onCameraTransitionActiveChange,
   onWebGLUnavailable,
 }: VisionField3DSceneProps) {
   const { gl, invalidate } = useThree();
   const [draggingActorId, setDraggingActorId] = React.useState<string | null>(
     null
   );
+  const [shaderFailed, setShaderFailed] = React.useState(false);
 
-  // Geometrias compartilhadas (alocadas uma única vez e descartadas ao sair!)
+  // Geometrias compartilhadas (alocadas 1x e descartadas no unmount)
   const sharedGeoms = React.useMemo(() => {
     return {
       pitchLines: buildPitchLinesGeometry(),
-      body: new THREE.CylinderGeometry(0.45, 0.52, 1.45, 14),
-      head: new THREE.SphereGeometry(0.32, 12, 10),
-      baseRing: new THREE.RingGeometry(0.68, 0.95, 20),
-      selectRing: new THREE.RingGeometry(1.05, 1.35, 24),
+      body: new THREE.CylinderGeometry(0.45, 0.52, 1.45, 16),
+      head: new THREE.SphereGeometry(0.32, 14, 12),
+      baseRing: new THREE.RingGeometry(0.68, 0.95, 24),
+      simDiamond: new THREE.RingGeometry(0.95, 1.24, 4),
+      selectRing: new THREE.RingGeometry(1.12, 1.42, 24),
       ghostRing: new THREE.RingGeometry(0.55, 0.85, 20),
+      contactShadow: new THREE.CircleGeometry(1.18, 20),
       ball: new THREE.SphereGeometry(0.34, 14, 12),
     };
   }, []);
@@ -355,10 +675,104 @@ function SceneContent({
     };
   }, [sharedGeoms]);
 
-  // Monitora contexto perdido e pausa fora de foco
+  // Textura procedural leve de sombra de contato por marcador (descartada no unmount)
+  const contactShadowMat = React.useMemo(() => {
+    const tex = createContactShadowTexture();
+    return {
+      tex,
+      mat: new THREE.MeshBasicMaterial({
+        map: tex ?? undefined,
+        color: tex ? "#FFFFFF" : "#000000",
+        transparent: true,
+        opacity: tex ? 0.9 : 0.32,
+        depthWrite: false,
+      }),
+    };
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      contactShadowMat.mat.dispose();
+      contactShadowMat.tex?.dispose();
+    };
+  }, [contactShadowMat]);
+
+  // Shader procedural original do gramado com alternativa de material leve
+  const turfShaderMat = React.useMemo(() => {
+    try {
+      return new THREE.ShaderMaterial({
+        vertexShader: TURF_VERTEX_SHADER,
+        fragmentShader: TURF_FRAGMENT_SHADER,
+        uniforms: {
+          uSimTint: { value: isSimulation ? 0.35 : 0.0 },
+        },
+        extensions: {
+          derivatives: true,
+        } as THREE.ShaderMaterialParameters["extensions"],
+      });
+    } catch {
+      setShaderFailed(true);
+      return null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  React.useEffect(() => {
+    if (turfShaderMat?.uniforms.uSimTint) {
+      turfShaderMat.uniforms.uSimTint.value = isSimulation ? 0.35 : 0.0;
+      invalidate();
+    }
+  }, [turfShaderMat, isSimulation, invalidate]);
+
+  React.useEffect(() => {
+    return () => {
+      turfShaderMat?.dispose();
+    };
+  }, [turfShaderMat]);
+
+  const useProceduralShader = Boolean(turfShaderMat && !shaderFailed && !perfDegraded);
+
+  // Fallback vetorial de linhas FIFA caso o material leve esteja ativo
+  const pitchLinesObj = React.useMemo(() => {
+    const mat = new THREE.LineBasicMaterial({ color: "#CBD5E1" });
+    return new THREE.LineSegments(sharedGeoms.pitchLines, mat);
+  }, [sharedGeoms.pitchLines]);
+
+  React.useEffect(() => {
+    return () => {
+      (pitchLinesObj.material as THREE.Material).dispose();
+    };
+  }, [pitchLinesObj]);
+
+  // Notifica prontidão da cena 3D após o primeiro quadro válido
+  React.useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      invalidate();
+      onSceneReady?.();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [invalidate, onSceneReady]);
+
+  // Protege contra pointerup/pointercancel fora do canvas durante arraste de atleta
+  React.useEffect(() => {
+    if (!draggingActorId) return;
+    const clearDrag = () => setDraggingActorId(null);
+    window.addEventListener("pointerup", clearDrag);
+    window.addEventListener("pointercancel", clearDrag);
+    window.addEventListener("blur", clearDrag);
+    return () => {
+      window.removeEventListener("pointerup", clearDrag);
+      window.removeEventListener("pointercancel", clearDrag);
+      window.removeEventListener("blur", clearDrag);
+    };
+  }, [draggingActorId]);
+
+  // Monitora contexto perdido e pausa fora de foco (ignora desmontagem intencional)
   React.useEffect(() => {
     const dom = gl.domElement;
+    let unmounted = false;
     const onLost = (ev: Event) => {
+      if (unmounted || !dom.isConnected) return;
       ev.preventDefault();
       onWebGLUnavailable("contexto WebGL perdido ou interrompido");
     };
@@ -370,12 +784,13 @@ function SceneContent({
     dom.addEventListener("webglcontextlost", onLost);
     document.addEventListener("visibilitychange", onVisChange);
     return () => {
+      unmounted = true;
       dom.removeEventListener("webglcontextlost", onLost);
       document.removeEventListener("visibilitychange", onVisChange);
     };
   }, [gl, invalidate, onWebGLUnavailable]);
 
-  // Invalida sob demanda sempre que dados ou seleção mudarem
+  // Invalida sob demanda somente quando dados/estado mudam
   React.useEffect(() => {
     invalidate();
   }, [
@@ -387,44 +802,39 @@ function SceneContent({
     compareShowOrigins,
     measuredDistanceM,
     supportBoundsM,
+    perfDegraded,
+    isSimulation,
     invalidate,
   ]);
-
-  // Sem animações contínuas desnecessárias (frameloop="demand")
-  useFrame(() => undefined);
 
   const selectedActor = actors.find((a) => a.id === selectedActorId) ?? null;
   const secondaryActor = actors.find((a) => a.id === secondaryActorId) ?? null;
 
-  const pitchLinesObj = React.useMemo(() => {
-    const mat = new THREE.LineBasicMaterial({ color: "#94A3B8" });
-    return new THREE.LineSegments(sharedGeoms.pitchLines, mat);
-  }, [sharedGeoms.pitchLines]);
-
-  React.useEffect(() => {
-    return () => {
-      (pitchLinesObj.material as THREE.Material).dispose();
-    };
-  }, [pitchLinesObj]);
-
+  // Separação estrita entre arrastar jogador e girar câmera
   const controlsDisabled =
     draggingActorId !== null || interactionMode === "move_actor";
 
   return (
     <>
-      <color attach="background" args={["#0B0E14"]} />
-      <ambientLight intensity={0.78} />
-      <directionalLight position={[28, 65, 32]} intensity={0.95} />
-      <directionalLight position={[-30, 42, -25]} intensity={0.35} />
+      <color attach="background" args={["#0A0F17"]} />
+
+      {/* Luz principal + preenchimento frio separando atletas do gramado (sem bloom nem névoa) */}
+      <hemisphereLight args={["#DCE7F7", "#0B1620", 0.62]} />
+      <directionalLight position={[28, 65, 32]} intensity={1.08} color="#F8FAFC" />
+      <directionalLight position={[-34, 40, -28]} intensity={0.48} color="#93C5FD" />
 
       <CameraAndOrbitRig
         preset={cameraPreset}
         resetNonce={cameraResetNonce}
+        arrivalNonce={arrivalNonce}
+        supportBoundsM={supportBoundsM}
         focusedPoint={selectedActor?.position_pitch_m ?? null}
         controlsDisabled={controlsDisabled}
+        reducedMotion={reducedMotion}
+        onTransitionActiveChange={onCameraTransitionActiveChange}
       />
 
-      {/* Base do gramado (recebe cliques/arraste de simulação no plano y=0) */}
+      {/* Base envolvente do gramado (captura cliques/arraste no plano y=0) */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0, 0]}
@@ -442,15 +852,22 @@ function SceneContent({
           if (draggingActorId) setDraggingActorId(null);
         }}
       >
-        <planeGeometry args={[PITCH_L + 8, PITCH_W + 8]} />
-        <meshStandardMaterial color="#0F2638" roughness={0.92} metalness={0.05} />
+        <planeGeometry args={[PITCH_L + 10, PITCH_W + 10]} />
+        <meshStandardMaterial color="#0C1722" roughness={0.94} metalness={0.04} />
       </mesh>
 
-      {/* Gramado jogável */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+      {/* Gramado jogável (105 × 68 m): shader procedural com faixas + linhas nítidas ou material leve */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}>
         <planeGeometry args={[PITCH_L, PITCH_W]} />
-        <meshStandardMaterial color="#13344A" roughness={0.9} metalness={0.04} />
+        {useProceduralShader && turfShaderMat ? (
+          <primitive object={turfShaderMat} attach="material" />
+        ) : (
+          <meshStandardMaterial color="#123225" roughness={0.9} metalness={0.04} />
+        )}
       </mesh>
+
+      {/* Linhas vetoriais apenas no fallback de material leve (no shader, linhas já são analíticas nítidas) */}
+      {!useProceduralShader && <primitive object={pitchLinesObj} />}
 
       {/* Região sustentada pelas referências de calibração */}
       {supportBoundsM && (
@@ -461,7 +878,7 @@ function SceneContent({
               Math.min(PITCH_L, supportBoundsM.max_x)) /
               2 -
               HALF_L,
-            0.025,
+            0.022,
             (Math.max(0, supportBoundsM.min_y) +
               Math.min(PITCH_W, supportBoundsM.max_y)) /
               2 -
@@ -482,16 +899,20 @@ function SceneContent({
               ),
             ]}
           />
-          <meshBasicMaterial color="#2F6BFF" transparent opacity={0.12} />
+          <meshBasicMaterial
+            color={isSimulation ? "#00D1FF" : "#2F6BFF"}
+            transparent
+            opacity={0.1}
+            depthWrite={false}
+          />
         </mesh>
       )}
 
-      {/* Linhas FIFA 105×68 m e traves nos dois gols */}
-      <primitive object={pitchLinesObj} />
+      {/* Traves proporcionais nos dois gols */}
       <GoalFrame side="left" />
       <GoalFrame side="right" />
 
-      {/* Passes simulados */}
+      {/* Passes simulados (estilo distinto: tracejado) */}
       {passes.map((pass) => (
         <PassArc3D key={pass.pass_id} pass={pass} />
       ))}
@@ -509,7 +930,7 @@ function SceneContent({
         />
       )}
 
-      {/* Marcadores 2,5D dos atletas */}
+      {/* Marcadores 2,5D dos atletas com sombra de contato */}
       {actors.map((actor) => {
         const [wx, , wz] = pitchTo3D(actor.position_pitch_m, 0);
         const col = TEAM_HEX[actor.team_id];
@@ -521,11 +942,11 @@ function SceneContent({
 
         return (
           <group key={actor.id}>
-            {/* Trajetória hipotética */}
+            {/* Trajetória hipotética (tracejada em simulação) */}
             {actor.path_waypoints_m && actor.path_waypoints_m.length >= 2 && (
               <Polyline3D
                 points={actor.path_waypoints_m}
-                color={col}
+                color={isSimulation ? "#00D1FF" : col}
                 y={0.14}
                 dashed
               />
@@ -543,7 +964,7 @@ function SceneContent({
                 <mesh
                   geometry={sharedGeoms.ghostRing}
                   rotation={[-Math.PI / 2, 0, 0]}
-                  position={pitchTo3D(actor.origin_pitch_m, 0.06)}
+                  position={pitchTo3D(actor.origin_pitch_m, 0.055)}
                 >
                   <meshBasicMaterial
                     color={col}
@@ -555,7 +976,7 @@ function SceneContent({
               </>
             )}
 
-            {/* Ator 2,5D estilizado */}
+            {/* Ator 2,5D */}
             <group
               position={[wx, 0, wz]}
               onPointerDown={(ev) => {
@@ -570,34 +991,61 @@ function SceneContent({
                 if (draggingActorId === actor.id) setDraggingActorId(null);
               }}
             >
+              {/* Sombra de contato leve por marcador (simplificada sob degradação sustentada) */}
+              {!perfDegraded && (
+                <mesh
+                  geometry={sharedGeoms.contactShadow}
+                  material={contactShadowMat.mat}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                  position={[0, 0.026, 0]}
+                />
+              )}
+
               <mesh geometry={sharedGeoms.body} position={[0, 0.78, 0]}>
                 <meshStandardMaterial
                   color={col}
-                  roughness={0.45}
-                  metalness={0.15}
+                  roughness={0.42}
+                  metalness={0.12}
                 />
               </mesh>
               <mesh geometry={sharedGeoms.head} position={[0, 1.78, 0]}>
-                <meshStandardMaterial color="#E2E8F0" roughness={0.5} />
+                <meshStandardMaterial color="#F1F5F9" roughness={0.48} />
               </mesh>
-              {/* Anel de procedência / estimativa */}
+
+              {/* Base: círculo para momento original / losango ciano em hipótese simulada */}
               <mesh
                 geometry={sharedGeoms.baseRing}
                 rotation={[-Math.PI / 2, 0, 0]}
-                position={[0, 0.05, 0]}
+                position={[0, 0.048, 0]}
               >
                 <meshBasicMaterial
                   color={isEstimated && !isSimulation ? "#F59E0B" : col}
                   side={THREE.DoubleSide}
                   transparent
-                  opacity={0.85}
+                  opacity={0.88}
                 />
               </mesh>
+
+              {isSimulation && (
+                <mesh
+                  geometry={sharedGeoms.simDiamond}
+                  rotation={[-Math.PI / 2, 0, Math.PI / 4]}
+                  position={[0, 0.054, 0]}
+                >
+                  <meshBasicMaterial
+                    color="#00D1FF"
+                    side={THREE.DoubleSide}
+                    transparent
+                    opacity={0.78}
+                  />
+                </mesh>
+              )}
+
               {isSelected && (
                 <mesh
                   geometry={sharedGeoms.selectRing}
                   rotation={[-Math.PI / 2, 0, 0]}
-                  position={[0, 0.07, 0]}
+                  position={[0, 0.068, 0]}
                 >
                   <meshBasicMaterial color="#00D1FF" side={THREE.DoubleSide} />
                 </mesh>
@@ -607,17 +1055,28 @@ function SceneContent({
         );
       })}
 
-      {/* Bola hipotética na simulação */}
+      {/* Bola hipotética na simulação com sombra de contato no plano y=0 */}
       {activeBall && (
-        <mesh
-          geometry={sharedGeoms.ball}
-          position={pitchTo3D(
-            activeBall.current_pitch_m,
-            Math.max(0.34, activeBall.elevation_m)
+        <group>
+          {!perfDegraded && (
+            <mesh
+              geometry={sharedGeoms.contactShadow}
+              material={contactShadowMat.mat}
+              rotation={[-Math.PI / 2, 0, 0]}
+              scale={[0.55, 0.55, 1]}
+              position={pitchTo3D(activeBall.current_pitch_m, 0.026)}
+            />
           )}
-        >
-          <meshStandardMaterial color="#FFFFFF" roughness={0.3} />
-        </mesh>
+          <mesh
+            geometry={sharedGeoms.ball}
+            position={pitchTo3D(
+              activeBall.current_pitch_m,
+              Math.max(0.34, activeBall.elevation_m)
+            )}
+          >
+            <meshStandardMaterial color="#FFFFFF" roughness={0.28} />
+          </mesh>
+        </group>
       )}
     </>
   );
@@ -626,10 +1085,12 @@ function SceneContent({
 /**
  * Cena 3D tática 2,5D (Three.js + React Three Fiber) carregada dinamicamente
  * apenas sob demanda no Modo 02 (Campo 3D) e Modo 03 (Simulação).
- * 1 canvas por vez, `frameloop="demand"`, DPR adaptativo 1–1,5 e descarte ao desmontar.
+ * 1 canvas por vez, `frameloop="demand"`, DPR adaptativo 1–1,5 com histerese,
+ * shader procedural original de gramado e descarte limpo ao desmontar.
  */
 export default function VisionField3DScene(props: VisionField3DSceneProps) {
   const rendererRef = React.useRef<THREE.WebGLRenderer | null>(null);
+  const dprMax = props.dprCap ?? 1.5;
 
   React.useEffect(() => {
     return () => {
@@ -648,12 +1109,14 @@ export default function VisionField3DScene(props: VisionField3DSceneProps) {
   return (
     <div
       data-vision-field-view="webgl-3d"
-      className="relative h-[340px] sm:h-[440px] lg:h-[500px] w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[#0B0E14]"
+      data-vision-dpr-cap={String(dprMax)}
+      data-vision-perf-degraded={props.perfDegraded ? "true" : "false"}
+      className="relative h-[340px] sm:h-[440px] lg:h-[500px] w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[#0A0F17]"
     >
       <Canvas
         frameloop="demand"
-        dpr={[1, 1.5]}
-        camera={{ fov: 44, near: 0.5, far: 400, position: [0, 48, 58] }}
+        dpr={[1, dprMax]}
+        camera={{ fov: 44, near: 0.5, far: 400, position: [0, 46, 56] }}
         gl={{
           antialias: true,
           alpha: false,

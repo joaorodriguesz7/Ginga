@@ -245,7 +245,7 @@ export function PlaybookLessonView({
             <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[var(--color-text-primary)] leading-tight">
               <span className="font-mono text-[#2F6BFF] mr-2.5 tabular-nums">
                 {String(indexNumber).padStart(2, "0")}
-              </span>
+              </span>{" "}
               {plus.headline}
             </h1>
             <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
@@ -292,6 +292,7 @@ export function PlaybookLessonView({
 
           <div className="w-full md:w-[34%] md:max-w-[340px] shrink-0">
             <PlaybookHistoricalMedia
+              key={lesson.slug}
               photo={photo}
               team={lesson.team}
               period={lesson.period}

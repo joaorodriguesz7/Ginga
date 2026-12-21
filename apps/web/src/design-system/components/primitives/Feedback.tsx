@@ -320,6 +320,21 @@ export function NumberDisplay({
   size = "md",
   className,
 }: NumberDisplayProps) {
+  const formatted = String(value);
+  const numeric = typeof value === "number" ? value : Number(value);
+  const prevNumericRef = React.useRef<number>(
+    Number.isFinite(numeric) ? numeric : 0
+  );
+  const directionRef = React.useRef<1 | -1>(1);
+
+  if (Number.isFinite(numeric) && numeric !== prevNumericRef.current) {
+    directionRef.current = numeric > prevNumericRef.current ? 1 : -1;
+    prevNumericRef.current = numeric;
+  }
+
+  const direction = directionRef.current;
+  const chars = Array.from(formatted);
+
   return (
     <div className={cn("inline-flex flex-col", className)}>
       {label && (
@@ -328,21 +343,46 @@ export function NumberDisplay({
         </span>
       )}
       <div className="inline-flex items-baseline gap-1">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span
-            key={String(value)}
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={GINGA_TRANSITIONS.micro}
-            className={cn(
-              "font-mono font-semibold tabular-nums tracking-tight text-[var(--color-text-primary)] leading-none",
-              NUMBER_SIZES[size]
-            )}
-          >
-            {value}
-          </motion.span>
-        </AnimatePresence>
+        <span
+          data-number-value={formatted}
+          className={cn(
+            "inline-flex items-center font-mono font-semibold tabular-nums tracking-tight text-[var(--color-text-primary)] leading-none",
+            NUMBER_SIZES[size]
+          )}
+        >
+          {chars.map((char, idx) => {
+            // Alinha casas da direita para esquerda (unidade, dezena, centena)
+            // para animar exclusivamente o dígito alterado sob máscara vertical,
+            // preservando o texto nativo acessível (WCAG 1.3.1 / 4.1.2) sem duplicar nós.
+            const placeFromRight = chars.length - 1 - idx;
+            const isDigit = /\d/.test(char);
+            if (!isDigit) {
+              return <span key={`sep-${placeFromRight}`}>{char}</span>;
+            }
+            return (
+              <span
+                key={`pos-${placeFromRight}`}
+                className="relative inline-flex h-[1.08em] min-w-[0.62em] items-center justify-center overflow-hidden"
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={char}
+                    initial={{ y: direction > 0 ? "88%" : "-88%", opacity: 0.2 }}
+                    animate={{ y: "0%", opacity: 1 }}
+                    exit={{ y: direction > 0 ? "-88%" : "88%", opacity: 0 }}
+                    transition={{
+                      duration: 0.14,
+                      ease: [0.19, 0.93, 0.24, 1],
+                    }}
+                    className="inline-block"
+                  >
+                    {char}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            );
+          })}
+        </span>
         {unit && (
           <span className="font-mono text-xs text-[var(--color-text-secondary)]">
             {unit}
