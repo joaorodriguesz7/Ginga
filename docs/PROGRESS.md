@@ -167,3 +167,24 @@ Registro incremental por deltas verificados. O histórico completo da Fase 0 per
   - [`verify_phase6_vision.mjs`](../apps/web/scripts/verify_phase6_vision.mjs) (`data/outputs/phase6_vision_verify/report.json`): `threeBytes: 0` no Modo Vídeo, `field3dViewMode: "webgl-3d"`, `fallback2dNoWebGLOk: true`, `maxCanvasCountAcrossSwitches: 1` em 12 trocas, `returnedToVideoIntact: true`, `consoleErrors: []`, `externalRequests: []`.
   - Ensaio reproduzível completo (`data/outputs/ginga7/auditoria-runtime.json`): `10` cliques rápidos em `21 ms` → `9` em Competições (`buttonShiftedOn9To10: false`), calibração completa `4` ajuste + `3` controle no clipe `teste-local.mp4` (`statusAt2Refs: true`, `statusFullCalib: true`), Playbook integralmente acima da dobra em `1440×900` (`boardBottom: 781`, `ctaBottom: 724`, `playBottom: 860`) e `reducedMotionCheck.playbookStepMode: true`.
   - **Auditoria independente SENTINEL 2.0**: **APROVADO (`READY`)** após correção do bloqueio `[B-01]` e dos 6 avisos `[A-01..A-06]` (preservados e revalidados na entrega unificada).
+
+---
+
+## Fase 8 — Auditoria Geral, Documentação de Entrega e Prontidão para Deploy (Concluída · Aguardando Autorização de Deploy)
+
+### Entregas Verificadas
+- **Segurança, privacidade e higiene de repositório**:
+  - `git ls-files` sem `.env`, credenciais, pesos de modelos ou vídeos rastreados; `poweredByHeader: false` ativo em [`next.config.ts`](../apps/web/next.config.ts); arquitetura 100% local-first (sem envio automático de vídeo ou dados a terceiros).
+- **Testes finais e build de produção**:
+  - `npm run typecheck`: `0` erros (`@ginga/contracts`, `@ginga/domain`, `@ginga/web`).
+  - `npm run lint`: `0` erros, `0` warnings.
+  - `npm test`: **15/15 arquivos, 73/73 testes Vitest aprovados**.
+  - `npm run test:phase0`: **10/10 `pytest` aprovados**.
+  - `npm run build`: **38/38 páginas estáticas** geradas com sucesso.
+- **Auditoria Lighthouse (`next start`, `data/outputs/phase8_lighthouse/summary.json`)**:
+  - `/` (`home`): Performance **94** · Acessibilidade **100** · Boas Práticas **100** · SEO **100** · CLS `0,0018` · TBT `69 ms`.
+  - `/competicoes`: Performance **83** · Acessibilidade **100** · Boas Práticas **100** · SEO **100** · CLS `0,0032` · TBT `84 ms`.
+  - `/vision`: Performance **82** · Acessibilidade **100** · Boas Práticas **100** · SEO **100** · CLS `0,0049` · TBT `61 ms`.
+  - `/playbook`: Performance **86** · Acessibilidade **100** · Boas Práticas **100** · SEO **100** · CLS `0` · TBT `36 ms`.
+  - `/playbook/holanda-1974`: Performance **81** · Acessibilidade **100** · Boas Práticas **100** · SEO **100** · CLS `0,0004` · TBT `15 ms`.
+- **Deploy controlado**: mantido em espera, sujeito à autorização explícita do autor.
