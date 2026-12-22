@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
 import { isDesignLabEnabled } from "@/lib/env";
 import { AppProviders } from "./providers";
+import { restoreTheme } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({
@@ -39,7 +40,6 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0B0E14",
 };
 
 export default function RootLayout({
@@ -50,9 +50,11 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
+      suppressHydrationWarning
       className={`${inter.variable} ${jetbrainsMono.variable}`}
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: restoreTheme }} />
         {/* Satoshi servida via CDN oficial Fontshare conforme ITF Free Font License (sem redistribuição de arquivos no Git) */}
         <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="anonymous" />
         <link

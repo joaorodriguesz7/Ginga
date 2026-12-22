@@ -177,12 +177,13 @@ export function VisionFieldTransitionOverlay({
   return (
     <div
       ref={containerRef}
+      data-ginga-media=""
       data-vision-transition-overlay="true"
       data-transition-mode={canAlignSpatially ? "aligned" : "soft-cut"}
       data-transition-phase={phase}
       onPointerDown={handleInterrupt}
       onWheel={handleInterrupt}
-      className="absolute inset-0 z-20 overflow-hidden rounded-[var(--radius-lg)] bg-[#0B0E14]"
+      className="absolute inset-0 z-20 overflow-hidden rounded-[var(--radius-lg)] bg-[#10110F]"
       style={{
         opacity: phase === "dissolving" ? 0 : 1,
         transition: "opacity 210ms var(--ease-cover-shift)",

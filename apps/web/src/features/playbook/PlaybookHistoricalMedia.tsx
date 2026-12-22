@@ -45,10 +45,10 @@ export function PlaybookHistoricalMedia({
   if (canShowImage && photo) {
     const isReady = loadedSrc === photo.src;
     return (
-      <figure className="flex flex-col gap-1">
+      <figure className="flex flex-col gap-1.5">
         <div
-          className={`relative w-full overflow-hidden rounded-[var(--radius-md)] border border-white/12 bg-[#0E1522] ${
-            compact ? "aspect-[16/9]" : "aspect-[16/10]"
+          className={`relative w-full overflow-hidden rounded-[2px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-elevated)] ${
+            compact ? "aspect-[16/10]" : "aspect-[16/10]"
           }`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -72,7 +72,7 @@ export function PlaybookHistoricalMedia({
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0E14]/60 via-transparent to-transparent"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent"
           />
         </div>
         <figcaption className="flex items-center justify-between gap-2 text-[10px] text-[var(--color-text-muted)] leading-tight">
@@ -83,7 +83,7 @@ export function PlaybookHistoricalMedia({
             href={photo.licenseUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 font-mono text-[9px] text-[var(--color-text-secondary)] hover:text-white underline-offset-2 hover:underline"
+            className="shrink-0 font-mono text-[9px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] underline-offset-2 hover:underline"
             title={`${photo.author} · ${photo.license}`}
           >
             {photo.license}
@@ -96,17 +96,15 @@ export function PlaybookHistoricalMedia({
   return (
     <div
       data-photo-fallback="typographic"
-      className={`relative flex w-full flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-gradient-to-br from-[#111928] via-[#0D1524] to-[#0A101B] p-3 ${
-        compact ? "aspect-[16/9]" : "aspect-[16/10]"
-      }`}
+      className="relative flex w-full aspect-[16/10] flex-col justify-between overflow-hidden rounded-[2px] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-3.5"
     >
       {/* Linhas geométricas discretas de prancheta */}
       <svg
         aria-hidden="true"
         viewBox="0 0 160 100"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-35"
       >
-        <g fill="none" stroke="#64748B" strokeWidth="0.6">
+        <g fill="none" stroke="var(--color-border-subtle)" strokeWidth="0.75">
           <rect x="6" y="6" width="148" height="88" />
           <line x1="80" y1="6" x2="80" y2="94" />
           <circle cx="80" cy="50" r="16" />
@@ -114,16 +112,16 @@ export function PlaybookHistoricalMedia({
       </svg>
 
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-[var(--tracking-widest)] text-[#60A5FA]">
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-[var(--tracking-widest)] text-[var(--color-primary-text)] truncate">
           {team}
         </span>
-        <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--color-text-muted)]">
+        <span className="font-mono text-[9px] uppercase tracking-wider text-[var(--color-text-muted)] shrink-0">
           Acervo 2D
         </span>
       </div>
 
       <div className="relative z-10">
-        <p className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums leading-none">
+        <p className="ginga-condensed text-3xl sm:text-4xl font-bold tracking-tight text-[var(--color-text-primary)] tabular-nums leading-none">
           {period}
         </p>
         <p className="mt-1 text-[11px] text-[var(--color-text-secondary)] truncate">

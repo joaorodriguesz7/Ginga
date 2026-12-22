@@ -1,29 +1,29 @@
 export const GINGA_COLORS = {
   background: {
-    canvas: "#0B0E14",
-    surface: "#131822",
-    elevated: "#19202D",
-    hover: "#1E2737",
-    active: "#242F42",
+    canvas: "#F4F1E8",
+    surface: "#FCFAF3",
+    elevated: "#FFFEF9",
+    hover: "#EBE8DD",
+    active: "#E3E0D5",
   },
   brand: {
-    telemetryBlue: "#2F6BFF",
-    telemetryBlueHover: "#447CFF",
-    telemetryBlueActive: "#2258E0",
-    telemetryBlueText: "#93B4FF",
-    accentCyan: "#00D1FF",
+    telemetryBlue: "#124CF0",
+    telemetryBlueHover: "#0E3EC7",
+    telemetryBlueActive: "#1038AB",
+    telemetryBlueText: "#0C3DC3",
+    accentCyan: "#075E72",
   },
   semantic: {
-    success: "#10B981",
-    warning: "#F59E0B",
-    error: "#EF4444",
-    axis: "#64748B",
+    success: "#105F42",
+    warning: "#824500",
+    error: "#A52127",
+    axis: "#777970",
   },
   text: {
-    primary: "#F1F5F9",
-    secondary: "#94A3B8",
-    muted: "#8296B0",
-    disabled: "#64748B",
+    primary: "#121412",
+    secondary: "#41443E",
+    muted: "#595C54",
+    disabled: "#76786E",
   },
   tactical: {
     turfDark: "#0F231A",
@@ -34,6 +34,36 @@ export const GINGA_COLORS = {
     goalkeeper: "#EF4444",
     simulation: "#00D1FF",
   },
+} as const;
+
+export const GINGA_DARK_COLORS = {
+  background: {
+    canvas: "#10110F",
+    surface: "#191B18",
+    elevated: "#222520",
+    hover: "#282C25",
+    active: "#30342D",
+  },
+  brand: {
+    telemetryBlue: "#2155E8",
+    telemetryBlueHover: "#1749D3",
+    telemetryBlueActive: "#143DB7",
+    telemetryBlueText: "#A1BDFF",
+    accentCyan: "#83DAE9",
+  },
+  semantic: {
+    success: "#80DDB2",
+    warning: "#FFD27B",
+    error: "#FFA6A5",
+    axis: "#878F80",
+  },
+  text: {
+    primary: "#F4F1E8",
+    secondary: "#D3D4CA",
+    muted: "#AFB3A8",
+    disabled: "#858A7D",
+  },
+  tactical: GINGA_COLORS.tactical,
 } as const;
 
 export const GINGA_SPACING = {

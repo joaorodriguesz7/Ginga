@@ -6,15 +6,14 @@ import { useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import {
   AlertTriangle,
-  ArrowRight,
-  BookOpen,
+  ArrowUpRight,
   ChevronDown,
-  ChevronRight,
-  Compass,
   ExternalLink,
-  Eye,
   List,
+  Minus,
+  Plus,
   RotateCcw,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import {
@@ -32,12 +31,10 @@ import {
   PLAYBOOK_ENRICHED_LESSONS,
 } from "@ginga/domain";
 import {
-  Badge,
   Button,
   EmptyState,
   GINGA_TRANSITIONS,
   SearchInput,
-  SegmentedControl,
 } from "@/design-system";
 import { useMotionPreference } from "@/lib/motionPreference";
 import { PLAYBOOK_CATALOG_FILTER_KEY } from "@/lib/playbook/progressStorage";
@@ -53,6 +50,15 @@ const PHASE_FILTERS: Array<{ value: "all" | PlaybookPhase; label: string }> = [
   { value: "transicao", label: PLAYBOOK_PHASE_LABELS.transicao },
 ];
 
+const COLLECTION_OPTIONS: Array<{
+  value: "all" | PlaybookCollection;
+  label: string;
+}> = [
+  { value: "all", label: "Todas" },
+  { value: "world", label: "Mundiais" },
+  { value: "brasileirao", label: "Brasileirão" },
+];
+
 function isValidPhase(value: string | null | undefined): value is PlaybookPhase {
   return (
     value === "construcao" ||
@@ -64,9 +70,22 @@ function isValidPhase(value: string | null | undefined): value is PlaybookPhase 
 }
 
 /**
- * Biblioteca Playbook (Fase 4.1): composição persistente de índice à esquerda e
- * painel de estudo à direita, permitindo explorar qualquer filosofia em 1 toque
- * sem modal, mantendo a prancheta e o botão Reproduzir visíveis em 1440×900.
+ * Divide formação em base numérica e complemento editorial (ex.: "4-3-3" + "com permutas").
+ */
+function splitFormation(formation: string): { code: string; note: string } {
+  const trimmed = formation.trim();
+  const match = trimmed.match(/^([0-9]+(?:-[0-9]+)+(?:\s*\/\s*[0-9]+(?:-[0-9]+)+)?)\s*(.*)$/);
+  if (match) {
+    return { code: match[1]!, note: match[2]?.trim() ?? "" };
+  }
+  return { code: trimmed, note: "" };
+}
+
+/**
+ * Biblioteca Playbook (Fase 7 Unificada — Prancha 03-playbook.png):
+ * - Desktop: barra de filtros enxuta, índice editorial à esquerda (292px) com filete ativo,
+ *   manchete + citação + foto histórica P&B e prancheta 2D dominante acima da dobra (1440×900).
+ * - Celular: seletor pesquisável com foco contido, prancheta 2D antes da foto/contexto expansíveis.
  */
 export function PlaybookCatalogView() {
   const searchParams = useSearchParams();
@@ -91,10 +110,13 @@ export function PlaybookCatalogView() {
     initialSlugParam || PLAYBOOK_ENRICHED_LESSONS[0]!.lesson.slug
   );
   const [mobileIndexOpen, setMobileIndexOpen] = React.useState(false);
-  const [detailsOpen, setDetailsOpen] = React.useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = React.useState(false);
+  const [mobileContextOpen, setMobileContextOpen] = React.useState(false);
+  const [principlesOpen, setPrinciplesOpen] = React.useState(false);
 
   const restoredRef = React.useRef(false);
   const mobileTriggerRef = React.useRef<HTMLButtonElement | null>(null);
+  const mobileDialogRef = React.useRef<HTMLDivElement | null>(null);
   const mobileSearchRef = React.useRef<HTMLInputElement | null>(null);
   const wasMobileOpenRef = React.useRef(false);
 
@@ -174,13 +196,12 @@ export function PlaybookCatalogView() {
     if (activeSlug) params.set("modelo", activeSlug);
     const qs = params.toString();
     const nextUrl = qs ? `/playbook?${qs}` : "/playbook";
-    prevUrlSlugRef.current = activeSlug;
     if (typeof window !== "undefined" && window.history?.replaceState) {
       window.history.replaceState(null, "", nextUrl);
     }
   }, [query, collection, phase, activeSlug]);
 
-  // Controle de foco e Escape no seletor mobile "Filosofias · 30"
+  // Controle de foco contido (focus trap), Escape e devolução ao acionador no painel mobile
   React.useEffect(() => {
     if (mobileIndexOpen) {
       wasMobileOpenRef.current = true;
@@ -191,6 +212,22 @@ export function PlaybookCatalogView() {
         if (e.key === "Escape") {
           e.preventDefault();
           setMobileIndexOpen(false);
+          return;
+        }
+        if (e.key === "Tab" && mobileDialogRef.current) {
+          const focusables = mobileDialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          );
+          if (focusables.length === 0) return;
+          const first = focusables[0]!;
+          const last = focusables[focusables.length - 1]!;
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
         }
       };
       document.addEventListener("keydown", onKeyDown);
@@ -215,7 +252,8 @@ export function PlaybookCatalogView() {
 
   const handleSelectPhilosophy = (slug: string) => {
     setSelectedSlug(slug);
-    setDetailsOpen(false);
+    setPrinciplesOpen(false);
+    setMobileContextOpen(false);
     setMobileIndexOpen(false);
   };
 
@@ -232,57 +270,106 @@ export function PlaybookCatalogView() {
   const activeScene = activeItem
     ? getPlaybookSceneBySlug(activeItem.lesson.slug)
     : null;
-  const quoteCredit =
-    activeItem?.plus.coachQuote
-      ? formatCoachQuoteCredit(activeItem.plus.coachQuote)
-      : null;
+  const quoteCredit = activeItem?.plus.coachQuote
+    ? formatCoachQuoteCredit(activeItem.plus.coachQuote)
+    : null;
+  const formationParts = activeItem
+    ? splitFormation(activeItem.plus.formation)
+    : { code: "", note: "" };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1340px] flex-col gap-2.5 px-3 pt-2 pb-10 sm:px-5 lg:px-6">
-      {/* Barra superior compacta: busca + Todas/Mundiais/Brasileirão + fase + contagem */}
+    <div className="ginga-archive mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-4 pt-2 pb-10 sm:px-6 lg:px-12 lg:pt-3">
+      {/* Barra superior enxuta: Desktop em 1 linha limpa; Mobile com seletor de índice + botão Buscar e filtrar */}
       <section
         aria-label="Busca e filtros da biblioteca Playbook"
-        className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3 py-2"
+        className="ginga-filters pb-2.5"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Seletor mobile / tablet estreito "Filosofias · 30" */}
+        {/* Linha principal mobile (< 1100px): Filosofias · 30 + Buscar e filtrar */}
+        <div className="flex min-[1100px]:hidden items-center justify-between gap-2">
           <button
             ref={mobileTriggerRef}
             type="button"
             onClick={() => setMobileIndexOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={mobileIndexOpen}
-            className="inline-flex min-[1100px]:hidden min-h-[44px] items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-primary-border)] bg-[var(--color-primary-soft)] px-3 text-xs font-semibold text-white cursor-pointer"
+            className="inline-flex min-h-[44px] items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-xs font-semibold text-[var(--color-text-primary)] cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5">
-              <List className="h-4 w-4 text-[#60A5FA]" aria-hidden="true" />
+              <List className="h-4 w-4 text-[var(--color-primary-text)]" aria-hidden="true" />
               <span>Filosofias · {PLAYBOOK_ENRICHED_LESSONS.length}</span>
             </span>
-            <ChevronDown className="h-3.5 w-3.5 text-[#93B4FF]" aria-hidden="true" />
+            <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" aria-hidden="true" />
           </button>
 
-          <div className="min-w-[200px] flex-1">
+          <button
+            type="button"
+            aria-expanded={mobileFiltersOpen}
+            onClick={() => setMobileFiltersOpen((v) => !v)}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 text-xs font-semibold cursor-pointer ${
+              hasActiveFilters || mobileFiltersOpen
+                ? "text-[var(--color-primary-text)]"
+                : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+            }`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Buscar e filtrar</span>
+          </button>
+        </div>
+
+        {/* Controles de busca, coleção e fase (únicos no DOM: sempre visíveis >=1100px; expansíveis no mobile) */}
+        <div
+          className={`${
+            mobileFiltersOpen ? "flex mt-2.5 pt-2.5 border-t border-[var(--color-border-subtle)]" : "hidden"
+          } min-[1100px]:flex flex-wrap items-center gap-3 lg:gap-5`}
+        >
+          <span className="ginga-section-label hidden min-[1100px]:inline-flex shrink-0">
+            03 / Playbook
+          </span>
+
+          <div className="w-full min-[1100px]:w-auto min-[1100px]:min-w-[260px] min-[1100px]:max-w-[340px] flex-1">
             <SearchInput
               aria-label="Buscar por filosofia, conceito, equipe ou treinador"
-              placeholder="Buscar filosofia, conceito, equipe ou treinador..."
+              placeholder="Buscar filosofia, equipe ou técnico..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onClear={() => setQuery("")}
             />
           </div>
 
-          <SegmentedControl
-            ariaLabel="Filtrar coleção de filosofias"
-            value={collection}
-            onChange={setCollection}
-            options={[
-              { value: "all", label: "Todas" },
-              { value: "world", label: "Mundiais" },
-              { value: "brasileirao", label: "Brasileirão" },
-            ]}
-          />
+          {/* Abas inline sublinhadas de coleção (sem caixa pesada) */}
+          <div
+            role="radiogroup"
+            aria-label="Filtrar coleção de filosofias"
+            className="inline-flex items-center gap-4"
+          >
+            {COLLECTION_OPTIONS.map((opt) => {
+              const active = collection === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setCollection(opt.value)}
+                  className={`relative min-h-[38px] pb-1 text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? "font-semibold text-[var(--color-primary-text)]"
+                      : "font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--color-primary-text)]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto">
+          <div className="flex items-center gap-1.5">
             <label htmlFor="playbook-phase-select" className="sr-only">
               Filtrar por fase do jogo
             </label>
@@ -290,10 +377,14 @@ export function PlaybookCatalogView() {
               id="playbook-phase-select"
               value={phase}
               onChange={(e) => setPhase(e.target.value as "all" | PlaybookPhase)}
-              className="min-h-[40px] rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF] cursor-pointer"
+              className="min-h-[38px] rounded-[var(--radius-sm)] border border-transparent hover:border-[var(--color-border-subtle)] bg-transparent px-2 text-xs sm:text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)] cursor-pointer"
             >
               {PHASE_FILTERS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
+                <option
+                  key={opt.value}
+                  value={opt.value}
+                  className="bg-[var(--color-bg-surface)] text-[var(--color-text-primary)]"
+                >
                   {opt.label}
                 </option>
               ))}
@@ -304,7 +395,7 @@ export function PlaybookCatalogView() {
             <span
               role="status"
               aria-live="polite"
-              className="font-mono text-[11px] text-[var(--color-text-secondary)] tabular-nums whitespace-nowrap"
+              className="font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums whitespace-nowrap"
             >
               {filteredItems.length}{" "}
               {filteredItems.length === 1 ? "filosofia" : "filosofias"}
@@ -332,25 +423,24 @@ export function PlaybookCatalogView() {
           onAction={clearFilters}
         />
       ) : (
-        /* Composição persistente: Índice à esquerda (308px em >=1100px) + Painel de estudo à direita */
-        <div className="grid grid-cols-1 gap-3.5 min-[1100px]:grid-cols-[308px_minmax(0,1fr)] items-start">
-          {/* Índice persistente de filosofias à esquerda (Desktop >= 1100px, sem miniaturas) */}
+        /* Composição editorial: Índice 292px à esquerda + Estudo à direita */
+        <div className="grid grid-cols-1 gap-4 min-[1100px]:grid-cols-[292px_minmax(0,1fr)] min-[1100px]:gap-0 items-start">
+          {/* Índice persistente à esquerda (Desktop >= 1100px) */}
           <aside
             aria-label="Índice de filosofias históricas"
-            className="hidden min-[1100px]:flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] sticky top-[72px] h-[calc(100dvh-138px)] max-h-[760px]"
+            className="ginga-archive-rail hidden min-[1100px]:flex flex-col overflow-hidden sticky top-[68px] h-[calc(100dvh-132px)] max-h-[760px]"
           >
-            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-3.5 py-2.5">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[var(--tracking-widest)] text-[var(--color-text-secondary)]">
-                <Compass className="h-3.5 w-3.5 text-[#60A5FA]" aria-hidden="true" />
-                <span>Índice · 1970–2026</span>
+            <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-2 pb-2.5">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--color-text-muted)]">
+                Índice
               </span>
               <span className="font-mono text-[10px] text-[var(--color-text-muted)] tabular-nums">
-                {filteredItems.length}/{PLAYBOOK_ENRICHED_LESSONS.length}
+                1970 — 2026
               </span>
             </div>
 
-            <nav className="flex-1 overflow-y-auto p-1.5" aria-label="Lista de filosofias">
-              <ul className="flex flex-col gap-1">
+            <nav className="flex-1 overflow-y-auto pr-1" aria-label="Lista de filosofias">
+              <ul className="divide-y divide-[var(--color-border-subtle)]">
                 {filteredItems.map((item) => {
                   const isSelected = item.lesson.slug === activeItem.lesson.slug;
                   const num = String(item.indexNumber).padStart(2, "0");
@@ -360,10 +450,10 @@ export function PlaybookCatalogView() {
                         type="button"
                         onClick={() => handleSelectPhilosophy(item.lesson.slug)}
                         aria-current={isSelected ? "true" : undefined}
-                        className={`relative flex w-full items-start gap-2.5 rounded-[var(--radius-md)] border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                        className={`relative flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors cursor-pointer ${
                           isSelected
-                            ? "border-[#2F6BFF]/75 bg-[rgba(47,107,255,0.14)] text-white"
-                            : "border-transparent bg-transparent text-[var(--color-text-secondary)] hover:bg-white/[0.04] hover:text-[var(--color-text-primary)]"
+                            ? "bg-[var(--color-primary-soft)] text-[var(--color-text-primary)]"
+                            : "bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
                         }`}
                       >
                         {isSelected && (
@@ -373,21 +463,23 @@ export function PlaybookCatalogView() {
                             }
                             transition={GINGA_TRANSITIONS.micro}
                             aria-hidden="true"
-                            className="absolute inset-y-1.5 left-0 w-1 rounded-r bg-[#2F6BFF]"
+                            className="absolute inset-y-0 left-0 w-[3px] bg-[var(--color-primary)]"
                           />
                         )}
                         <span
                           className={`font-mono text-[11px] font-semibold tabular-nums pt-0.5 shrink-0 ${
-                            isSelected ? "text-[#60A5FA]" : "text-[var(--color-text-muted)]"
+                            isSelected
+                              ? "text-[var(--color-primary-text)]"
+                              : "text-[var(--color-text-muted)]"
                           }`}
                         >
                           {num}
                         </span>
                         <div className="min-w-0 flex-1">
                           <p
-                            className={`text-[13px] leading-tight line-clamp-2 ${
+                            className={`text-[13px] leading-snug line-clamp-2 ${
                               isSelected
-                                ? "font-semibold text-white"
+                                ? "font-semibold text-[var(--color-primary-text)]"
                                 : "font-medium text-[var(--color-text-primary)]"
                             }`}
                           >
@@ -395,17 +487,9 @@ export function PlaybookCatalogView() {
                           </p>
                           <p className="mt-0.5 text-[11px] text-[var(--color-text-muted)] truncate">
                             {item.lesson.team} · {item.lesson.period}
-                          </p>
-                          <p className="text-[10px] text-[var(--color-text-muted)]/85 truncate">
-                            {item.lesson.coach}
+                            <span className="sr-only"> · {item.lesson.coach}</span>
                           </p>
                         </div>
-                        {isSelected && (
-                          <ChevronRight
-                            className="h-3.5 w-3.5 shrink-0 self-center text-[#60A5FA]"
-                            aria-hidden="true"
-                          />
-                        )}
                       </button>
                     </li>
                   );
@@ -414,87 +498,75 @@ export function PlaybookCatalogView() {
             </nav>
           </aside>
 
-          {/* Painel direito: detalhe editorial + prancheta 2D + coluna de princípios */}
+          {/* Área principal direita: Manchete + Foto (desktop) + Prancheta 2D dominante + Coluna de leitura */}
           <section
             aria-label={`Estudo de ${activeItem.plus.headline}`}
-            className="min-w-0 flex flex-col gap-3"
+            className="min-w-0 flex flex-col gap-3 min-[1100px]:pl-8"
           >
-            {/* Parte superior: equipe/período, título com nº azul, resumo, frase + foto histórica P&B (30-36%) sincronizados */}
-            <header className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3 sm:px-4 sm:py-3">
+            {/* Cabeçalho editorial sincronizado (título + foto trocam juntos em 200ms) */}
+            <header className="ginga-study">
               <motion.div
                 key={activeItem.lesson.slug}
-                initial={reducedMotion ? false : { opacity: 0.68, y: 4 }}
+                initial={reducedMotion ? false : { opacity: 0.55, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={
-                  reducedMotion ? { duration: 0 } : GINGA_TRANSITIONS.micro
+                  reducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.22, ease: [0.19, 0.93, 0.24, 1] }
                 }
-                className="flex flex-col gap-2.5 md:flex-row md:items-start md:justify-between md:gap-4"
+                className="flex flex-col gap-2 md:grid md:grid-cols-[minmax(0,1fr)_270px] xl:grid-cols-[minmax(0,1fr)_310px] md:items-start md:gap-6"
               >
-                <div className="min-w-0 flex-1 flex flex-col gap-1.5">
-                  {/* Equipe e período + classificação discreta */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[var(--tracking-wide)] text-[var(--color-text-secondary)]">
-                      {activeItem.lesson.team} · {activeItem.lesson.period} ·{" "}
-                      {activeItem.lesson.coach}
+                <div className="min-w-0 flex flex-col gap-1.5">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-secondary)]">
+                    {activeItem.lesson.team} / {activeItem.lesson.period}
+                    <span className="hidden md:inline">
+                      {" "}
+                      · {activeItem.lesson.coach}
                     </span>
-                    <Badge tone="accent">
-                      {PLAYBOOK_PHASE_LABELS[activeItem.lesson.phase]}
-                    </Badge>
                     {activeItem.lesson.collection === "brasileirao" && (
-                      <Badge tone="primary">BR #{activeItem.lesson.rank}</Badge>
+                      <span className="ml-2 text-[var(--color-primary-text)]">
+                        · BR #{activeItem.lesson.rank}
+                      </span>
                     )}
-                  </div>
+                  </span>
 
-                  {/* Título expressivo com número azul (até 2 linhas quando couber) */}
-                  <h1 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--color-text-primary)] leading-[1.12] line-clamp-2">
-                    <span className="font-mono text-[#2F6BFF] mr-2 tabular-nums">
+                  {/* Título editorial: DOM mantém "02 Futebol Total", visual exibe "FUTEBOL TOTAL 02" em Bodoni azul */}
+                  <h1 className="ginga-lesson-title inline-flex flex-wrap items-baseline gap-x-3">
+                    <span className="order-2 ginga-lesson-title-num">
                       {String(activeItem.indexNumber).padStart(2, "0")}
-                    </span>{" "}
-                    {activeItem.plus.headline}
+                    </span>
+                    <span className="order-1">{activeItem.plus.headline}</span>
                   </h1>
 
-                  {/* Foto compacta no celular logo abaixo do título */}
-                  <div className="block md:hidden pt-0.5">
-                    <PlaybookHistoricalMedia
-                      key={`mob-${activeItem.lesson.slug}`}
-                      photo={activeItem.photo}
-                      team={activeItem.lesson.team}
-                      period={activeItem.lesson.period}
-                      formation={activeItem.plus.formation}
-                      compact
-                    />
-                  </div>
+                  {/* Linha compacta de técnico + formação no celular (antes da prancheta) */}
+                  <p className="md:hidden text-xs text-[var(--color-text-secondary)]">
+                    {activeItem.lesson.coach} · {activeItem.plus.formation}
+                  </p>
 
-                  {/* Resumo curto */}
-                  <p className="text-xs sm:text-[13px] text-[var(--color-text-secondary)] leading-snug line-clamp-2">
+                  {/* Resumo e citação visíveis diretamente no desktop (>= md) */}
+                  <p className="hidden md:block text-sm text-[var(--color-text-secondary)] leading-snug line-clamp-2 max-w-2xl">
                     {activeItem.plus.summary}
                   </p>
 
-                  {/* Fala em serifa itálica com filete azul, autor e fonte clicável */}
                   {activeItem.plus.coachQuote && quoteCredit && (
-                    <blockquote className="mt-0.5 border-l-2 border-[#2F6BFF] pl-2.5 py-0.5">
-                      <p className="font-serif italic text-[13px] text-[var(--color-text-primary)]/95 leading-snug line-clamp-2">
+                    <blockquote className="hidden md:block mt-1 border-l-2 border-[var(--color-primary)] pl-3 py-0.5 max-w-2xl">
+                      <p className="ginga-quote">
                         “{activeItem.plus.coachQuote.text}”
                       </p>
                       <footer className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--color-text-muted)]">
                         <span className="font-medium text-[var(--color-text-secondary)]">
-                          — {quoteCredit.speakerLabel}
+                          {quoteCredit.speakerLabel}
                         </span>
                         {quoteCredit.noteLabel && (
-                          <span>({quoteCredit.noteLabel})</span>
+                          <span>· {quoteCredit.noteLabel}</span>
                         )}
-                        <span className="hidden xl:inline">
-                          · {activeItem.plus.coachQuote.context}
-                        </span>
                         <a
                           href={activeItem.plus.coachQuote.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[#60A5FA] hover:underline"
+                          className="inline-flex items-center gap-0.5 font-medium text-[var(--color-primary-text)] hover:underline"
                         >
-                          <span>
-                            {getSourceDomainLabel(activeItem.plus.coachQuote.url)}
-                          </span>
+                          <span>Ver fonte</span>
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />
                         </a>
                       </footer>
@@ -502,8 +574,8 @@ export function PlaybookCatalogView() {
                   )}
                 </div>
 
-                {/* Foto histórica horizontal em P&B (30–36% da largura em desktop/tablet) */}
-                <div className="hidden md:block md:w-[31%] md:min-w-[230px] md:max-w-[290px] shrink-0">
+                {/* Foto histórica P&B creditada (desktop >= md) com espaço reservado */}
+                <div className="hidden md:block shrink-0">
                   <PlaybookHistoricalMedia
                     key={`desk-${activeItem.lesson.slug}`}
                     photo={activeItem.photo}
@@ -516,10 +588,10 @@ export function PlaybookCatalogView() {
               </motion.div>
             </header>
 
-            {/* Abaixo: Prancheta 2D como elemento principal + coluna de 248px (princípios, estrutura, onde olhar) */}
-            <div className="grid grid-cols-1 gap-3.5 min-[1100px]:grid-cols-[minmax(0,1fr)_248px] items-start">
-              {/* Única demonstração 2D pausada (Capítulo 2 — Mecanismo; não grava progresso) */}
-              <div className="min-w-0 w-full min-[1100px]:max-w-[555px] min-[1100px]:mx-auto">
+            {/* Abaixo: Prancheta 2D dominante + coluna curta editorial (Formação, Onde olhar, Princípios e riscos, CTA) */}
+            <div className="grid grid-cols-1 gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_272px] min-[1100px]:gap-7 items-start">
+              {/* Prévia 2D pausada (Capítulo 2 — Mecanismo; não grava progresso) */}
+              <div className="min-w-0 w-full min-[1100px]:max-w-[540px]">
                 <PlaybookBoard2D
                   lesson={activeItem.lesson}
                   scene={activeScene}
@@ -532,214 +604,230 @@ export function PlaybookCatalogView() {
                 />
               </div>
 
-              {/* Coluna lateral (desktop) / bloco abaixo (tablet e celular): 4 princípios, formação, Onde olhar, CTA 12 passos */}
-              <aside
-                aria-label="Princípios e ponto de leitura"
-                className="flex flex-col gap-2.5 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3.5"
-              >
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] pb-2">
-                  <span className="font-mono text-[10px] uppercase tracking-[var(--tracking-widest)] text-[var(--color-text-muted)]">
-                    Estrutura
-                  </span>
-                  <span className="font-mono text-[11px] font-semibold text-[#93B4FF] text-right">
-                    {activeItem.plus.formation}
-                  </span>
-                </div>
-
-                <div>
-                  <h2 className="font-mono text-[10px] uppercase tracking-[var(--tracking-widest)] text-[var(--color-text-muted)]">
-                    Quatro princípios
-                  </h2>
-                  <ol className="mt-1.5 flex flex-col gap-1.5">
-                    {activeItem.plus.principles.map((p, idx) => (
-                      <li
-                        key={idx}
-                        className="flex items-baseline gap-2 rounded-[var(--radius-sm)] bg-[var(--color-bg-canvas)]/70 px-2.5 py-1.5 text-xs text-[var(--color-text-primary)]"
-                      >
-                        <span className="font-mono text-[10px] font-semibold text-[#2F6BFF] shrink-0">
-                          0{idx + 1}
-                        </span>
-                        <span className="leading-snug">{p}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-
-                <div className="rounded-[var(--radius-md)] border border-[var(--color-primary-border)] bg-[var(--color-primary-soft)] p-2.5">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[var(--tracking-wide)] text-[#93B4FF]">
-                    <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Onde olhar</span>
+              {/* Mobile: bloco expansível "Foto e contexto histórico +" logo após a prancheta */}
+              <div className="md:hidden border-y border-[var(--color-border-subtle)] py-1">
+                <button
+                  type="button"
+                  aria-expanded={mobileContextOpen}
+                  onClick={() => setMobileContextOpen((v) => !v)}
+                  className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left text-xs font-semibold text-[var(--color-text-primary)] cursor-pointer"
+                >
+                  <span>Foto e contexto histórico</span>
+                  {mobileContextOpen ? (
+                    <Minus className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />
+                  ) : (
+                    <Plus className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />
+                  )}
+                </button>
+                {mobileContextOpen && (
+                  <div className="pb-3 pt-1 flex flex-col gap-2.5">
+                    <PlaybookHistoricalMedia
+                      key={`mob-${activeItem.lesson.slug}`}
+                      photo={activeItem.photo}
+                      team={activeItem.lesson.team}
+                      period={activeItem.lesson.period}
+                      formation={activeItem.plus.formation}
+                      compact
+                    />
+                    <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
+                      {activeItem.plus.summary}
+                    </p>
+                    {activeItem.plus.coachQuote && quoteCredit && (
+                      <blockquote className="border-l-2 border-[var(--color-primary)] pl-2.5 py-0.5">
+                        <p className="ginga-quote text-sm">
+                          “{activeItem.plus.coachQuote.text}”
+                        </p>
+                        <footer className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-[var(--color-text-muted)]">
+                          <span>{quoteCredit.speakerLabel}</span>
+                          {quoteCredit.noteLabel && <span>· {quoteCredit.noteLabel}</span>}
+                          <a
+                            href={activeItem.plus.coachQuote.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[var(--color-primary-text)] hover:underline"
+                          >
+                            {getSourceDomainLabel(activeItem.plus.coachQuote.url)}
+                          </a>
+                        </footer>
+                      </blockquote>
+                    )}
                   </div>
-                  <p className="mt-1 text-xs text-[var(--color-text-primary)] leading-snug">
+                )}
+              </div>
+
+              {/* Coluna editorial direita (sem caixa pesada: filetes finos, Formação, Onde olhar, Princípios e riscos +, CTA azul) */}
+              <aside
+                aria-label="Formação, ponto de leitura e aula completa"
+                className="flex flex-col gap-3.5"
+              >
+                {/* Formação monumental no desktop */}
+                <div className="hidden md:flex flex-col gap-0.5 border-b border-[var(--color-border-subtle)] pb-3">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--color-text-muted)]">
+                    Formação
+                  </span>
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="ginga-condensed text-[2.4rem] font-bold leading-none tracking-[-0.02em] text-[var(--color-text-primary)] tabular-nums">
+                      {formationParts.code}
+                    </span>
+                    {formationParts.note && (
+                      <span
+                        className="text-base text-[var(--color-text-secondary)]"
+                        style={{
+                          fontFamily: "var(--font-cover-editorial)",
+                          fontStyle: "italic",
+                        }}
+                      >
+                        {formationParts.note}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Onde olhar */}
+                <div className="border-b border-[var(--color-border-subtle)] pb-3">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--color-primary-text)]">
+                    Onde olhar
+                  </span>
+                  <p className="mt-1 text-sm font-semibold text-[var(--color-text-primary)] leading-snug">
                     {activeItem.plus.watchFor}
                   </p>
-                  <p className="mt-1.5 border-t border-white/10 pt-1.5 text-[11px] text-[var(--color-text-secondary)] leading-snug">
-                    <strong className="text-[var(--color-text-primary)]">
-                      Pergunta:
-                    </strong>{" "}
+                  <p className="mt-1.5 text-xs text-[var(--color-text-secondary)] leading-snug">
+                    <strong className="text-[var(--color-text-primary)]">Pergunta:</strong>{" "}
                     {activeItem.lesson.question}
                   </p>
                 </div>
 
+                {/* Acordeão limpo: Princípios, risco e fontes */}
+                <div className="border-b border-[var(--color-border-subtle)] pb-2">
+                  <button
+                    type="button"
+                    aria-expanded={principlesOpen}
+                    onClick={() => setPrinciplesOpen((v) => !v)}
+                    className="flex min-h-[40px] w-full items-center justify-between gap-2 text-left text-xs font-semibold text-[var(--color-text-primary)] cursor-pointer"
+                  >
+                    <span>Princípios, risco e fontes</span>
+                    {principlesOpen ? (
+                      <Minus className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />
+                    ) : (
+                      <Plus className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />
+                    )}
+                  </button>
+
+                  {principlesOpen && (
+                    <div className="mt-2 flex flex-col gap-3 pb-2 text-xs">
+                      <ol className="flex flex-col gap-1.5">
+                        {activeItem.plus.principles.map((p, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-baseline gap-2 text-[var(--color-text-primary)]"
+                          >
+                            <span className="font-mono text-[10px] font-semibold text-[var(--color-primary-text)] shrink-0">
+                              0{idx + 1}
+                            </span>
+                            <span className="leading-snug">{p}</span>
+                          </li>
+                        ))}
+                      </ol>
+
+                      <div className="border-l-2 border-[var(--color-warning)] pl-2.5">
+                        <div className="flex items-center gap-1 font-semibold text-[var(--color-warning)]">
+                          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Risco e contramedida</span>
+                        </div>
+                        <p className="mt-0.5 text-[var(--color-text-secondary)] leading-relaxed">
+                          {activeItem.lesson.risk}
+                        </p>
+                      </div>
+
+                      {activeScene.glossaryTip && (
+                        <div className="border-t border-[var(--color-border-subtle)] pt-2">
+                          <span className="font-mono text-[10px] uppercase text-[var(--color-accent)]">
+                            Glossário · {activeScene.glossaryTip.term}
+                          </span>
+                          <p className="mt-0.5 text-[var(--color-text-secondary)] leading-relaxed">
+                            {activeScene.glossaryTip.explanation}
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="border-t border-[var(--color-border-subtle)] pt-2 flex flex-col gap-1.5">
+                        <span className="font-mono text-[10px] uppercase text-[var(--color-text-muted)]">
+                          Fontes ({activeItem.analysisSources.length + 1})
+                        </span>
+                        <ul className="flex flex-col gap-1">
+                          {activeItem.analysisSources.map((url) => (
+                            <li key={url}>
+                              <a
+                                href={url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[var(--color-primary-text)] hover:underline break-all"
+                              >
+                                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                <span>{getSourceDomainLabel(url)}</span>
+                              </a>
+                            </li>
+                          ))}
+                          <li>
+                            <a
+                              href={activeItem.contextSource}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:underline break-all"
+                            >
+                              <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span>
+                                Contexto: {getSourceDomainLabel(activeItem.contextSource)}
+                              </span>
+                            </a>
+                          </li>
+                        </ul>
+                        <p className="text-[10px] text-[var(--color-text-muted)] leading-relaxed">
+                          {activeScene.scopeNote}. {PLAYBOOK_CATALOG.editorialNote}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* CTA principal dominante (sobe logo após Foto/Contexto no mobile, abaixo no desktop) */}
                 <Link
                   href={`/playbook/${activeItem.lesson.slug}${backQueryString}`}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[#2F6BFF] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#3B76FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00D1FF]"
+                  className="order-first md:order-last inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--color-primary)] px-4 text-sm font-semibold text-[var(--color-primary-foreground)] transition-colors hover:bg-[var(--color-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]"
                 >
                   <span>Estudar os 12 passos</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </aside>
             </div>
-
-            {/* Risco, glossário, escopo e bibliografia sob demanda (recolhível para não empurrar a dobra) */}
-            <section className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-4 py-3">
-              <button
-                type="button"
-                aria-expanded={detailsOpen}
-                onClick={() => setDetailsOpen((v) => !v)}
-                className="flex min-h-[40px] w-full items-center justify-between gap-2 text-left text-xs font-semibold text-[var(--color-text-primary)] cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-[#60A5FA]" aria-hidden="true" />
-                  <span>
-                    Risco, glossário, escopo e bibliografia (
-                    {activeItem.analysisSources.length + 1} fontes)
-                  </span>
-                </span>
-                <ChevronDown
-                  className={`h-4 w-4 text-[var(--color-text-muted)] transition-transform ${
-                    detailsOpen ? "rotate-180" : ""
-                  }`}
-                  aria-hidden="true"
-                />
-              </button>
-
-              {detailsOpen && (
-                <div className="mt-3 grid grid-cols-1 gap-4 border-t border-[var(--color-border-subtle)] pt-3 md:grid-cols-2 text-xs">
-                  <div className="flex flex-col gap-3">
-                    <div className="rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-bg-canvas)] p-3">
-                      <div className="flex items-center gap-1.5 font-semibold text-[#FCD34D]">
-                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Risco e contramedida</span>
-                      </div>
-                      <p className="mt-1 text-[var(--color-text-secondary)] leading-relaxed">
-                        {activeItem.lesson.risk}
-                      </p>
-                    </div>
-
-                    {activeScene.glossaryTip && (
-                      <div className="rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-3">
-                        <span className="font-mono text-[10px] uppercase text-[var(--color-accent)]">
-                          Glossário · {activeScene.glossaryTip.term}
-                        </span>
-                        <p className="mt-1 text-[var(--color-text-secondary)] leading-relaxed">
-                          {activeScene.glossaryTip.explanation}
-                        </p>
-                      </div>
-                    )}
-
-                    <p className="text-[11px] text-[var(--color-text-muted)] leading-relaxed">
-                      <strong className="text-[var(--color-text-secondary)]">
-                        Escopo:
-                      </strong>{" "}
-                      {activeScene.scopeNote}. {PLAYBOOK_CATALOG.editorialNote}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col gap-3">
-                    <div>
-                      <h3 className="font-mono text-[10px] uppercase tracking-wider text-[var(--color-text-muted)]">
-                        Fontes de análise tática
-                      </h3>
-                      <ul className="mt-1.5 flex flex-col gap-1.5">
-                        {activeItem.analysisSources.map((url) => (
-                          <li key={url}>
-                            <a
-                              href={url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-[#60A5FA] hover:underline break-all"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                              <span>{getSourceDomainLabel(url)}</span>
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div className="border-t border-[var(--color-border-subtle)] pt-2.5">
-                      <h3 className="font-mono text-[10px] uppercase tracking-wider text-[var(--color-text-muted)]">
-                        Leitura histórica (contexto)
-                      </h3>
-                      <a
-                        href={activeItem.contextSource}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1.5 text-[var(--color-text-secondary)] hover:text-white hover:underline break-all"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>{getSourceDomainLabel(activeItem.contextSource)}</span>
-                      </a>
-                    </div>
-
-                    {activeItem.photo && (
-                      <div className="border-t border-[var(--color-border-subtle)] pt-2.5 text-[11px] text-[var(--color-text-muted)] leading-relaxed">
-                        <strong className="text-[var(--color-text-secondary)]">
-                          Crédito fotográfico:
-                        </strong>{" "}
-                        {activeItem.photo.author} ·{" "}
-                        <a
-                          href={activeItem.photo.licenseUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#60A5FA] hover:underline"
-                        >
-                          {activeItem.photo.license}
-                        </a>{" "}
-                        ·{" "}
-                        <a
-                          href={activeItem.photo.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#60A5FA] hover:underline"
-                        >
-                          Wikimedia Commons
-                        </a>
-                        . {activeItem.photo.modifications}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </section>
           </section>
         </div>
       )}
 
-      {/* Drawer / lista pesquisável mobile e tablet estreito ("Filosofias · 30") */}
+      {/* Drawer / lista pesquisável mobile e tablet estreito ("Filosofias · 30") com foco contido */}
       {mobileIndexOpen && (
         <div
+          ref={mobileDialogRef}
           role="dialog"
           aria-modal="true"
           aria-label="Selecionar filosofia histórica"
-          className="fixed inset-0 z-50 flex flex-col bg-[#0B0E14]/95 supports-[backdrop-filter]:backdrop-blur-md"
+          className="fixed inset-0 z-50 flex flex-col bg-[var(--color-bg-canvas)]"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-4 py-3">
-            <span className="font-display text-sm font-bold text-white">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] px-4 py-3">
+            <span className="ginga-condensed text-xl font-bold uppercase tracking-tight text-[var(--color-text-primary)]">
               Filosofias · {filteredItems.length}
             </span>
             <button
               type="button"
               onClick={() => setMobileIndexOpen(false)}
               aria-label="Fechar lista de filosofias"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)] cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-4 py-2.5">
+          <div className="border-b border-[var(--color-border-subtle)] px-4 py-2.5">
             <input
               ref={mobileSearchRef}
               type="search"
@@ -747,17 +835,17 @@ export function PlaybookCatalogView() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filtrar por filosofia, equipe ou técnico..."
               aria-label="Filtrar lista de filosofias"
-              className="min-h-[44px] w-full rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] px-3 text-sm text-white placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]"
+              className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]"
             />
           </div>
 
-          <div className="flex-1 overflow-y-auto px-3 py-2.5 pb-20">
+          <div className="flex-1 overflow-y-auto px-4 pb-20">
             {filteredItems.length === 0 ? (
               <p className="p-4 text-center text-xs text-[var(--color-text-secondary)]">
                 Nenhuma filosofia encontrada para “{query}”.
               </p>
             ) : (
-              <ul className="flex flex-col gap-1.5">
+              <ul className="divide-y divide-[var(--color-border-subtle)]">
                 {filteredItems.map((item) => {
                   const isSelected = item.lesson.slug === activeSlug;
                   const num = String(item.indexNumber).padStart(2, "0");
@@ -767,13 +855,13 @@ export function PlaybookCatalogView() {
                         type="button"
                         onClick={() => handleSelectPhilosophy(item.lesson.slug)}
                         aria-current={isSelected ? "true" : undefined}
-                        className={`relative flex min-h-[52px] w-full items-center gap-3 rounded-[var(--radius-md)] border px-3 py-2.5 text-left cursor-pointer ${
+                        className={`relative flex min-h-[54px] w-full items-center gap-3 px-2 py-2.5 text-left cursor-pointer ${
                           isSelected
-                            ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.16)] text-white"
-                            : "border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)]"
+                            ? "bg-[var(--color-primary-soft)] text-[var(--color-primary-text)]"
+                            : "text-[var(--color-text-primary)]"
                         }`}
                       >
-                        <span className="font-mono text-xs font-semibold text-[#60A5FA] tabular-nums shrink-0">
+                        <span className="font-mono text-xs font-semibold text-[var(--color-primary-text)] tabular-nums shrink-0">
                           {num}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -785,7 +873,7 @@ export function PlaybookCatalogView() {
                           </p>
                         </div>
                         {isSelected && (
-                          <span className="font-mono text-[10px] text-[#60A5FA] shrink-0">
+                          <span className="font-mono text-[10px] font-semibold text-[var(--color-primary-text)] shrink-0">
                             Ativa
                           </span>
                         )}

@@ -15,7 +15,7 @@ export default function GlobalError({
       role="alert"
       className="mx-auto flex min-h-[65dvh] w-full max-w-[var(--container-sm)] flex-col items-center justify-center px-4 py-16 text-center"
     >
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-error-border)] bg-[var(--color-error-soft)] text-[#FCA5A5]">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-error-border)] bg-[var(--color-error-soft)] text-[var(--color-error)]">
         <AlertTriangle className="h-5 w-5" aria-hidden="true" />
       </div>
       <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">

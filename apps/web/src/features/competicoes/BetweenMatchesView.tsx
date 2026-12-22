@@ -23,7 +23,6 @@ import {
   Dialog,
   formatMatchClock,
   GINGA_EASE,
-  Surface,
   TeamIndicator,
 } from "@/design-system";
 import { useMotionPreference } from "@/lib/motionPreference";
@@ -63,27 +62,28 @@ export function BetweenMatchesView({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[var(--container-md)] flex-col gap-5 px-4 pt-4 pb-10 sm:px-6 sm:pt-6">
-      {/* Resultado compacto do jogo recém-encerrado */}
-      <Surface elevation="base" padding="md" className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 pt-4 pb-10 sm:px-6 lg:px-12 lg:pt-6">
+      {/* Resultado editorial do jogo recém-encerrado */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-subtle)] pb-4">
+        <div className="flex items-center gap-3">
           <CheckCircle2 className="h-5 w-5 text-[var(--color-success)] shrink-0" aria-hidden="true" />
           <div>
-            <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
-              JOGO #{lastMatch.index} ENCERRADO · {formatMatchClock(Math.floor(lastMatch.durationMs / 1000))}
+            <span className="font-mono text-[11px] uppercase tracking-[0.07em] text-[var(--color-text-muted)]">
+              JOGO #{lastMatch.index} ENCERRADO ·{" "}
+              {formatMatchClock(Math.floor(lastMatch.durationMs / 1000))}
             </span>
-            <p className="text-base font-bold text-[var(--color-text-primary)] tabular-nums">
+            <p className="ginga-condensed text-2xl font-bold uppercase leading-tight text-[var(--color-text-primary)] tabular-nums">
               {lastHome?.name} {lastMatch.homeScore} × {lastMatch.awayScore} {lastAway?.name}
             </p>
           </div>
         </div>
         <Badge tone="neutral">{session.completedMatches.length} jogo(s) na pelada</Badge>
-      </Surface>
+      </div>
 
       {/* Caso empate ainda sem desempate */}
       {plan.requiresTieBreak && (
-        <Surface elevation="elevated" padding="md" className="flex flex-col gap-3 border-[var(--color-warning-border)]">
-          <p className="text-sm font-semibold text-[#FDE68A]">
+        <div className="flex flex-col gap-3 border-l-2 border-[var(--color-warning)] bg-[var(--color-warning-soft)] p-4 rounded-[var(--radius-sm)]">
+          <p className="text-sm font-semibold text-[var(--color-warning)]">
             Empate registrado — escolha qual equipe permanece em campo:
           </p>
           <div className="grid grid-cols-2 gap-2.5">
@@ -101,30 +101,44 @@ export function BetweenMatchesView({
               );
             })}
           </div>
-        </Surface>
+        </div>
       )}
 
-      {/* Resumo compacto da próxima escalação automática */}
-      <Surface elevation="surface" padding="md" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Próxima partida pronta — composição editorial sem caixa pesada */}
+      <section className="flex flex-col gap-5">
+        <header className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-[var(--color-text-primary)] pb-3">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[var(--tracking-widest)] text-[var(--color-primary-text)]">
+            <span className="ginga-section-label block">
               Próxima partida pronta
             </span>
-            <h1 className="mt-0.5 font-display text-2xl font-bold text-[var(--color-text-primary)]">
-              {nextHome?.name} × {nextAway?.name}
+            <h1 className="ginga-task-title mt-1">
+              {nextHome?.name}{" "}
+              <em
+                className="not-italic text-[var(--color-primary-text)]"
+                style={{
+                  fontFamily: "var(--font-cover-editorial)",
+                  fontStyle: "italic",
+                  fontWeight: 400,
+                }}
+              >
+                ×
+              </em>{" "}
+              {nextAway?.name}
             </h1>
           </div>
           <Badge tone="primary" dot>
             JOGO #{session.completedMatches.length + 1}
           </Badge>
-        </div>
+        </header>
 
-        {/* Lista de resumo humano (quem fica, quem entra, substituições, empréstimos) */}
-        <ul className="flex flex-col gap-1.5 rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] p-3.5 text-sm text-[var(--color-text-primary)]">
+        {/* Lista de resumo humano (quem fica, quem entra, devoluções, empréstimos) */}
+        <ul className="flex flex-col gap-2 border-l-2 border-[var(--color-primary-text)] pl-4 text-sm text-[var(--color-text-primary)]">
           {plan.summaryLines.map((line, i) => (
             <li key={i} className="flex items-start gap-2">
-              <ArrowRight className="h-4 w-4 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+              <ArrowRight
+                className="h-4 w-4 text-[var(--color-primary-text)] shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
               <span>{line}</span>
             </li>
           ))}
@@ -132,8 +146,8 @@ export function BetweenMatchesView({
 
         {/* Empréstimos planejados com opção de troca manual em 1 toque */}
         {plan.plannedLoans.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <span className="font-mono text-[11px] uppercase tracking-[var(--tracking-wide)] text-[var(--color-text-muted)]">
+          <div className="flex flex-col gap-2 border-t border-[var(--color-border-subtle)] pt-4">
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
               Empréstimos sugeridos (editáveis)
             </span>
             {plan.plannedLoans.map((loan) => {
@@ -143,14 +157,14 @@ export function BetweenMatchesView({
               return (
                 <div
                   key={loan.playerId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] px-3.5 py-2.5"
                 >
                   <div className="text-xs text-[var(--color-text-primary)]">
                     <strong>{p?.name}</strong>{" "}
                     <span className="text-[var(--color-text-secondary)]">
                       ({fromTeam ? `origem: ${fromTeam.shortCode}` : "fila"} → completa{" "}
                       {toTeam?.name}
-                      {loan.role === "goalkeeper" ? " no gol" : ""})
+                      {loan.role === "goalkeeper" ? " no gol" : ""} · volta ao fim do jogo)
                     </span>
                   </div>
                   {loanReplacementCandidates.length > 0 && (
@@ -171,7 +185,7 @@ export function BetweenMatchesView({
 
         {/* Escalações lado a lado — anima mudança de posição/empréstimo por ID estável */}
         <LayoutGroup id="competicoes-between-lineups">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 border-t border-[var(--color-border-subtle)] pt-4">
             {[
               {
                 team: nextHome,
@@ -191,7 +205,7 @@ export function BetweenMatchesView({
               return (
                 <div
                   key={team.id}
-                  className="rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] border border-[var(--color-border-subtle)] p-3"
+                  className="flex flex-col gap-2.5 border-t-2 border-[var(--color-border-default)] pt-3"
                 >
                   <TeamIndicator
                     name={team.name}
@@ -199,7 +213,7 @@ export function BetweenMatchesView({
                     color={team.colorHex}
                     playerCount={ids.length}
                   />
-                  <ul className="mt-2.5 flex flex-wrap gap-1.5">
+                  <ul className="flex flex-wrap gap-1.5">
                     {ids.map((pid) => {
                       const p = playerMap.get(pid);
                       if (!p) return null;
@@ -221,7 +235,7 @@ export function BetweenMatchesView({
                               ? { duration: 0 }
                               : { duration: 0.22, ease: GINGA_EASE.coverSettle }
                           }
-                          className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2 py-1 text-xs ${
+                          className={`inline-flex items-center gap-1 rounded-[var(--radius-sm)] border px-2.5 py-1 text-xs ${
                             isLoan
                               ? "border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] text-[var(--color-text-primary)]"
                               : "border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)]"
@@ -229,7 +243,7 @@ export function BetweenMatchesView({
                         >
                           <span>{p.name}</span>
                           {isGk && (
-                            <span className="font-mono text-[10px] text-[#FCA5A5]">
+                            <span className="font-mono text-[10px] text-[var(--color-error)]">
                               GOL
                             </span>
                           )}
@@ -240,7 +254,7 @@ export function BetweenMatchesView({
                                   ? `Emprestado de ${fromTeam.name}`
                                   : "Emprestado da fila"
                               }
-                              className="font-mono text-[10px] text-[#67E8F9]"
+                              className="font-mono text-[10px] text-[var(--color-accent)]"
                             >
                               {fromTeam ? `EMP·${fromTeam.shortCode}` : "EMP·FILA"}
                             </span>
@@ -256,27 +270,28 @@ export function BetweenMatchesView({
         </LayoutGroup>
 
         {/* Ação principal: 1 toque para iniciar próxima partida */}
-        <Button
-          variant="primary"
-          size="lg"
-          fullWidth
-          disabled={plan.requiresTieBreak}
-          leftIcon={<Play className="h-5 w-5" />}
-          onClick={onStartNextMatch}
-        >
-          Iniciar próxima partida
-        </Button>
-      </Surface>
-
-      <Button
-        variant="ghost"
-        size="md"
-        fullWidth
-        leftIcon={<Flag className="h-4 w-4" />}
-        onClick={() => setConfirmEndSession(true)}
-      >
-        Encerrar pelada e ver resumo
-      </Button>
+        <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:items-center">
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={plan.requiresTieBreak}
+            leftIcon={<Play className="h-5 w-5" />}
+            onClick={onStartNextMatch}
+          >
+            Iniciar próxima partida
+          </Button>
+          <Button
+            variant="ghost"
+            size="md"
+            className="sm:shrink-0"
+            leftIcon={<Flag className="h-4 w-4" />}
+            onClick={() => setConfirmEndSession(true)}
+          >
+            Encerrar pelada e ver resumo
+          </Button>
+        </div>
+      </section>
 
       {/* BottomSheet: Substituir jogador emprestado */}
       <BottomSheet

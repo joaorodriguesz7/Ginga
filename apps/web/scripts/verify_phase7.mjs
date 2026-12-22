@@ -513,9 +513,9 @@ async function main() {
     });
   })()`);
   await cdp.send("Page.reload", {});
-  await waitForText(cdp, "Criar primeira pelada");
+  await waitForText(cdp, "Criar primeira pelada|Criar pelada");
 
-  await cdp.eval(`Array.from(document.querySelectorAll("button")).find(b => /Criar primeira pelada/i.test(b.innerText))?.click()`);
+  await cdp.eval(`Array.from(document.querySelectorAll("button")).find(b => /Criar primeira pelada|Criar pelada/i.test(b.innerText))?.click()`);
   await waitForText(cdp, "Quem vai pro jogo");
 
   // Abrir BottomSheet "Colar lista de nomes", colar 17 jogadores e confirmar
@@ -557,7 +557,7 @@ async function main() {
     await new Promise((r) => setTimeout(r, 220));
     const yAfter = Math.round(goal1.getBoundingClientRect().top);
     const scoreAfter3 = readScore();
-    const undo = Array.from(document.querySelectorAll("button")).find(b => /Desfazer gol/i.test(b.innerText));
+    const undo = Array.from(document.querySelectorAll("button")).find(b => /Desfazer gol/i.test((b.innerText || "") + " " + (b.getAttribute("aria-label") || "")));
     undo?.click();
     await new Promise((r) => setTimeout(r, 220));
     const scoreAfterUndo = readScore();
@@ -595,11 +595,11 @@ async function main() {
    * ====================================================================== */
   await cdp.setViewport(1440, 900, false);
   await cdp.send("Page.navigate", { url: `${BASE_URL}/playbook` });
-  await waitForText(cdp, "Índice · 1970–2026");
+  await waitForText(cdp, "Índice[\\s\\S]*1970");
 
   report.playbookRegression.rapidSwitchOk = await cdp.eval(`(async () => {
     const pick = async (rx, slugPart) => {
-      const btn = Array.from(document.querySelectorAll("aside button")).find(b => rx.test(b.innerText));
+      const btn = Array.from(document.querySelectorAll("aside button")).find(b => rx.test(b.textContent || b.innerText || ""));
       if (!btn) return false;
       btn.click();
       await new Promise((r) => setTimeout(r, 140));
@@ -615,13 +615,13 @@ async function main() {
 
   // Passo 4→5 e 8→9 na aula completa
   await cdp.send("Page.navigate", { url: `${BASE_URL}/playbook/gremio-2017` });
-  await waitForText(cdp, "Capítulo 1 de 3");
+  await waitForText(cdp, "Passo 01 / 12|Capítulo 1 de 3");
   report.playbookRegression.chapterStepsOk = await cdp.eval(`(async () => {
     const clickNext = () => Array.from(document.querySelectorAll("button")).find(b => /Próximo passo/i.test(b.getAttribute("aria-label") || b.innerText))?.click();
     for (let i = 0; i < 4; i++) { clickNext(); await new Promise(r => setTimeout(r, 80)); }
-    const atCap2 = /Capítulo 2 de 3 · Passo 5 de 12/i.test(document.body.innerText);
+    const atCap2 = /Passo 05 \\/ 12|Capítulo 2 de 3 · Passo 5 de 12/i.test(document.body.innerText);
     for (let i = 0; i < 4; i++) { clickNext(); await new Promise(r => setTimeout(r, 80)); }
-    const atCap3 = /Capítulo 3 de 3 · Passo 9 de 12/i.test(document.body.innerText);
+    const atCap3 = /Passo 09 \\/ 12|Capítulo 3 de 3 · Passo 9 de 12/i.test(document.body.innerText);
     return atCap2 && atCap3;
   })()`);
 

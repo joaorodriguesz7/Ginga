@@ -26,11 +26,10 @@ import {
   Button,
   GINGA_EASE,
   Input,
-  Surface,
-  TeamIndicator,
   useToast,
 } from "@/design-system";
 import { useMotionPreference } from "@/lib/motionPreference";
+import { TeamJerseyIcon } from "./TeamJerseyIcon";
 
 export interface TeamsLineupViewProps {
   session: PeladaSession;
@@ -113,15 +112,26 @@ export function TeamsLineupView({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[var(--container-lg)] flex-col gap-5 px-4 pt-4 pb-10 sm:px-6 sm:pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span className="font-mono text-[11px] uppercase tracking-[var(--tracking-widest)] text-[var(--color-primary-text)]">
-            {session.name} · {session.format} · {session.players.filter((p) => p.available).length} atletas
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-4 pt-4 pb-10 sm:px-6 lg:px-12 lg:pt-6">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-[var(--color-text-primary)] pb-4">
+        <div className="min-w-0">
+          <span className="ginga-section-label block">
+            01 / Competições · {session.name} · {session.format} ·{" "}
+            {session.players.filter((p) => p.available).length} atletas
           </span>
-          <h1 className="mt-0.5 font-display text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">
-            Equipes sorteadas
-          </h1>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="ginga-task-title">Equipes sorteadas</h1>
+            <span
+              className="text-xl sm:text-2xl text-[var(--color-primary-text)]"
+              style={{
+                fontFamily: "var(--font-cover-editorial)",
+                fontStyle: "italic",
+                letterSpacing: "-0.03em",
+              }}
+            >
+              {session.format}
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -153,12 +163,15 @@ export function TeamsLineupView({
             Entradas / saídas
           </Button>
         </div>
-      </div>
+      </header>
 
       {/* Instrução clara para troca com 2 toques (mobile-first sem drag pequeno) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3.5 py-2.5 text-xs text-[var(--color-text-secondary)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] pb-3 text-xs text-[var(--color-text-secondary)]">
         <span className="inline-flex items-center gap-2">
-          <ArrowLeftRight className="h-3.5 w-3.5 text-[var(--color-primary-text)] shrink-0" aria-hidden="true" />
+          <ArrowLeftRight
+            className="h-3.5 w-3.5 text-[var(--color-primary-text)] shrink-0"
+            aria-hidden="true"
+          />
           {selectedPlayerId ? (
             <strong className="text-[var(--color-text-primary)]">
               Selecionado: {playerMap.get(selectedPlayerId)?.name}. Toque em outro jogador para
@@ -181,165 +194,182 @@ export function TeamsLineupView({
 
       {/* Times em campo (indices 0 e 1) e próxima equipe — deslocamento curto por ID estável */}
       <LayoutGroup id="competicoes-teams-lineup">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {orderedTeams.map((team, idx) => {
-          const isPlayingNow = idx < 2;
-          const gkAssignment =
-            idx === 0
-              ? matchGks?.homeGoalkeeper
-              : idx === 1
-                ? matchGks?.awayGoalkeeper
-                : null;
-          const activeGkId = gkAssignment?.playerId ?? team.goalkeeperId;
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {orderedTeams.map((team, idx) => {
+            const gkAssignment =
+              idx === 0
+                ? matchGks?.homeGoalkeeper
+                : idx === 1
+                  ? matchGks?.awayGoalkeeper
+                  : null;
+            const activeGkId = gkAssignment?.playerId ?? team.goalkeeperId;
+            const neededLoans = Math.max(0, cap - team.playerIds.length);
 
-          return (
-            <Surface
-              key={team.id}
-              elevation={isPlayingNow ? "surface" : "base"}
-              padding="md"
-              className="flex flex-col gap-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <TeamIndicator
-                  name={team.name}
-                  shortName={team.shortCode}
-                  color={team.colorHex}
-                  playerCount={team.playerIds.length}
-                />
-                <div className="flex items-center gap-1.5">
-                  {idx < 2 ? (
-                    <Badge tone="primary" dot>
-                      EM CAMPO
-                    </Badge>
-                  ) : idx === 2 ? (
-                    <Badge tone="accent">PRÓXIMA EQUIPE</Badge>
-                  ) : (
-                    <Badge tone="neutral">FILA #{idx - 1}</Badge>
-                  )}
-                  {team.playerIds.length < cap && (
-                    <Badge tone="warning">
-                      +{cap - team.playerIds.length} empréstimo(s)
-                    </Badge>
-                  )}
+            return (
+              <section
+                key={team.id}
+                className="flex flex-col gap-3 border-t-2 pt-3.5"
+                style={{
+                  borderTopColor:
+                    idx < 2 ? "var(--color-primary)" : "var(--color-border-default)",
+                }}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <TeamJerseyIcon
+                      colorHex={team.colorHex}
+                      size={20}
+                      className="shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <h2 className="truncate ginga-condensed text-2xl font-bold uppercase leading-none text-[var(--color-text-primary)]">
+                        {team.name}
+                      </h2>
+                      <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                        {team.playerIds.length}/{cap} atletas
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {idx < 2 ? (
+                      <Badge tone="primary" dot>
+                        EM CAMPO
+                      </Badge>
+                    ) : idx === 2 ? (
+                      <Badge tone="accent">PRÓXIMA EQUIPE</Badge>
+                    ) : (
+                      <Badge tone="neutral">FILA #{idx - 1}</Badge>
+                    )}
+                    {neededLoans > 0 && (
+                      <Badge tone="warning">+{neededLoans} empréstimo(s)</Badge>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              {gkAssignment && !gkAssignment.confirmedByOrganizer && (
-                <div className="rounded-[var(--radius-sm)] bg-[var(--color-warning-soft)] border border-[var(--color-warning-border)] px-2.5 py-1.5 text-[11px] text-[#FDE68A]">
-                  Goleiro sugerido por {gkAssignment.source === "volunteer" ? "disponibilidade" : "rodízio"}:{" "}
-                  <strong>{playerMap.get(activeGkId ?? "")?.name ?? "Definir"}</strong>. Toque em
-                  GOL para trocar.
-                </div>
-              )}
+                {neededLoans > 0 && (
+                  <p className="text-xs text-[var(--color-text-secondary)] border-l-2 border-[var(--color-warning)] pl-2.5">
+                    Ao entrar em campo, {neededLoans} atleta(s) de outra equipe ou fila completa(m)
+                    a formação e retorna(m) ao fim da partida.
+                  </p>
+                )}
 
-              <ul className="flex flex-col gap-1.5">
-                {team.playerIds.map((pid, playerIdx) => {
-                  const player = playerMap.get(pid);
-                  if (!player) return null;
-                  const isSelected = selectedPlayerId === pid;
-                  const isGk = activeGkId === pid;
-                  return (
-                    <motion.li
-                      key={pid}
-                      layout={reducedMotion ? false : "position"}
-                      layoutId={reducedMotion ? undefined : `pelada-player-${pid}`}
-                      initial={
-                        reducedMotion
-                          ? false
-                          : { opacity: 0.55, y: drawRevealSeq > 0 ? 6 : 4 }
-                      }
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={
-                        reducedMotion
-                          ? { duration: 0 }
-                          : {
-                              duration: 0.22,
-                              delay: Math.min(playerIdx * 0.018, 0.11),
-                              ease: GINGA_EASE.coverSettle,
-                            }
-                      }
-                      className="flex items-center gap-1.5"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handlePlayerTap(pid)}
-                        className={`flex flex-1 items-center justify-between min-h-[44px] rounded-[var(--radius-md)] border px-3 text-left text-sm transition-colors cursor-pointer ${
-                          isSelected
-                            ? "border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-white"
-                            : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)]"
-                        }`}
+                {gkAssignment && !gkAssignment.confirmedByOrganizer && (
+                  <div className="rounded-[var(--radius-sm)] bg-[var(--color-warning-soft)] border border-[var(--color-warning-border)] px-2.5 py-1.5 text-[11px] text-[var(--color-warning)]">
+                    Goleiro sugerido por{" "}
+                    {gkAssignment.source === "volunteer" ? "disponibilidade" : "rodízio"}:{" "}
+                    <strong>{playerMap.get(activeGkId ?? "")?.name ?? "Definir"}</strong>. Toque no
+                    escudo para trocar.
+                  </div>
+                )}
+
+                <ul className="flex flex-col divide-y divide-[var(--color-border-subtle)] border-y border-[var(--color-border-subtle)]">
+                  {team.playerIds.map((pid, playerIdx) => {
+                    const player = playerMap.get(pid);
+                    if (!player) return null;
+                    const isSelected = selectedPlayerId === pid;
+                    const isGk = activeGkId === pid;
+                    return (
+                      <motion.li
+                        key={pid}
+                        layout={reducedMotion ? false : "position"}
+                        layoutId={reducedMotion ? undefined : `pelada-player-${pid}`}
+                        initial={
+                          reducedMotion
+                            ? false
+                            : { opacity: 0.55, y: drawRevealSeq > 0 ? 6 : 4 }
+                        }
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={
+                          reducedMotion
+                            ? { duration: 0 }
+                            : {
+                                duration: 0.22,
+                                delay: Math.min(playerIdx * 0.016, 0.09),
+                                ease: GINGA_EASE.coverSettle,
+                              }
+                        }
+                        className="flex items-center gap-1.5 py-1"
                       >
-                        <span className="truncate font-medium">{player.name}</span>
-                        <span className="flex items-center gap-1.5 shrink-0">
-                          {isGk && (
-                            <span className="rounded bg-[var(--color-error-soft)] border border-[var(--color-error-border)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#FECACA]">
-                              GOL
-                            </span>
-                          )}
-                        </span>
-                      </button>
-
-                      {!isGk && (
                         <button
                           type="button"
-                          title={`Definir ${player.name} como goleiro de ${team.name}`}
-                          aria-label={`Definir ${player.name} como goleiro`}
-                          onClick={() =>
-                            onChangeSession(setTeamManualGoalkeeper(session, team.id, pid))
-                          }
-                          className="inline-flex h-[44px] w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-muted)] hover:text-[#FECACA] hover:border-[var(--color-error-border)] cursor-pointer"
+                          onClick={() => handlePlayerTap(pid)}
+                          className={`flex flex-1 items-center justify-between min-h-[44px] rounded-[var(--radius-sm)] px-2.5 text-left text-sm transition-colors cursor-pointer ${
+                            isSelected
+                              ? "bg-[var(--color-primary-soft)] text-[var(--color-primary-text)] font-semibold"
+                              : "bg-transparent text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]"
+                          }`}
                         >
-                          <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="truncate font-medium">{player.name}</span>
+                          <span className="flex items-center gap-1.5 shrink-0">
+                            {isGk && (
+                              <span className="rounded bg-[var(--color-error-soft)] border border-[var(--color-error-border)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-error)]">
+                                GOL
+                              </span>
+                            )}
+                          </span>
                         </button>
-                      )}
-                    </motion.li>
-                  );
-                })}
-              </ul>
-            </Surface>
-          );
-        })}
-      </div>
 
-      {/* Fila de reservas (< ceil(N/2)) */}
-      {session.waitingQueueIds.length > 0 && (
-        <Surface elevation="base" padding="md" className="flex flex-col gap-2.5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
-              Fila de rodízio ({session.waitingQueueIds.length})
-            </h2>
-            <Badge tone="accent">Prioridade na próxima entrada</Badge>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {session.waitingQueueIds.map((pid) => {
-              const player = playerMap.get(pid);
-              if (!player) return null;
-              const isSelected = selectedPlayerId === pid;
-              return (
-                <motion.button
-                  key={pid}
-                  layout={reducedMotion ? false : "position"}
-                  layoutId={reducedMotion ? undefined : `pelada-player-${pid}`}
-                  transition={
-                    reducedMotion
-                      ? { duration: 0 }
-                      : { duration: 0.22, ease: GINGA_EASE.coverSettle }
-                  }
-                  type="button"
-                  onClick={() => handlePlayerTap(pid)}
-                  className={`min-h-[44px] px-3.5 rounded-[var(--radius-md)] border text-sm font-medium cursor-pointer ${
-                    isSelected
-                      ? "border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-white"
-                      : "border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)]"
-                  }`}
-                >
-                  {player.name}
-                </motion.button>
-              );
-            })}
-          </div>
-        </Surface>
-      )}
+                        {!isGk && (
+                          <button
+                            type="button"
+                            title={`Definir ${player.name} como goleiro de ${team.name}`}
+                            aria-label={`Definir ${player.name} como goleiro`}
+                            onClick={() =>
+                              onChangeSession(setTeamManualGoalkeeper(session, team.id, pid))
+                            }
+                            className="inline-flex h-[44px] w-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-error-soft)] hover:text-[var(--color-error)] cursor-pointer transition-colors"
+                          >
+                            <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </motion.li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+
+        {/* Fila de reservas (< ceil(N/2)) */}
+        {session.waitingQueueIds.length > 0 && (
+          <section className="flex flex-col gap-2.5 border-t border-[var(--color-border-subtle)] pt-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-[var(--color-text-secondary)]">
+                Fila de rodízio ({session.waitingQueueIds.length})
+              </h2>
+              <Badge tone="accent">Prioridade na próxima entrada</Badge>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {session.waitingQueueIds.map((pid) => {
+                const player = playerMap.get(pid);
+                if (!player) return null;
+                const isSelected = selectedPlayerId === pid;
+                return (
+                  <motion.button
+                    key={pid}
+                    layout={reducedMotion ? false : "position"}
+                    layoutId={reducedMotion ? undefined : `pelada-player-${pid}`}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.22, ease: GINGA_EASE.coverSettle }
+                    }
+                    type="button"
+                    onClick={() => handlePlayerTap(pid)}
+                    className={`min-h-[44px] px-3.5 rounded-[var(--radius-sm)] border text-sm font-medium cursor-pointer ${
+                      isSelected
+                        ? "border-[var(--color-primary)] bg-[var(--color-primary-soft)] text-[var(--color-primary-text)]"
+                        : "border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-primary)]"
+                    }`}
+                  >
+                    {player.name}
+                  </motion.button>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </LayoutGroup>
 
       {/* Ação principal na zona do polegar */}

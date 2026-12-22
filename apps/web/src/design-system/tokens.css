@@ -1,8 +1,4 @@
-/* ==========================================================================
-   GINGA Design System — Tokens Semânticos (Deep Carbon & Telemetry Blue)
-   + Fontes e tokens editoriais isolados da Capa Fotográfica (Fase 7)
-   ========================================================================== */
-
+/* GINGA · o tema da capa é compartilhado em todas as rotas. */
 @font-face {
   font-family: "Barlow Condensed";
   src: url("/fonts/cover/BarlowCondensed-Bold.woff") format("woff");
@@ -20,60 +16,99 @@
 }
 
 :root {
-  color-scheme: dark;
-
-  /* --- 1. Cores: Superfícies & Fundos --- */
-  --color-bg-canvas: #0B0E14;
-  --color-bg-surface: #131822;
-  --color-bg-surface-elevated: #19202D;
-  --color-bg-surface-hover: #1E2737;
-  --color-bg-surface-active: #242F42;
-  --color-bg-overlay: rgba(7, 10, 16, 0.78);
-  --color-bg-subtle: rgba(255, 255, 255, 0.03);
-
-  /* --- 2. Cores: Primário (Telemetry Blue) --- */
-  --color-primary: #2F6BFF;
-  --color-primary-hover: #447CFF;
-  --color-primary-active: #2258E0;
-  --color-primary-pressed: #1C4AC4;
-  --color-primary-soft: rgba(47, 107, 255, 0.14);
-  --color-primary-soft-hover: rgba(47, 107, 255, 0.22);
-  --color-primary-border: rgba(47, 107, 255, 0.42);
+  color-scheme: light;
+  --color-bg-canvas: #F4F1E8;
+  --color-bg-surface: #FCFAF3;
+  --color-bg-surface-elevated: #FFFEF9;
+  --color-bg-surface-hover: #EBE8DD;
+  --color-bg-surface-active: #E3E0D5;
+  --color-bg-overlay: rgba(18,20,18,.54);
+  --color-bg-subtle: rgba(18,20,18,.05);
+  --color-primary: #124CF0;
+  --color-primary-hover: #0E3EC7;
+  --color-primary-active: #1038AB;
+  --color-primary-pressed: #0B308D;
+  --color-primary-text: #0C3DC3;
+  --color-accent: #075E72;
+  --color-success: #105F42;
+  --color-warning: #824500;
+  --color-error: #A52127;
+  --color-text-primary: #121412;
+  --color-text-secondary: #41443E;
+  --color-text-muted: #595C54;
+  --color-text-disabled: #76786E;
+  --color-border-subtle: #CBC9BD;
+  --color-border-default: #A5A69C;
+  --color-border-strong: #777970;
+  --color-focus-ring: #124CF0;
+  --color-primary-soft: color-mix(in srgb, var(--color-primary-text) 7%, transparent);
+  --color-primary-border: color-mix(in srgb, var(--color-primary-text) 47%, transparent);
+  --color-primary-soft-hover: color-mix(in srgb, var(--color-primary-text) 15%, transparent);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 7%, transparent);
+  --color-accent-border: color-mix(in srgb, var(--color-accent) 47%, transparent);
+  --color-success-soft: color-mix(in srgb, var(--color-success) 7%, transparent);
+  --color-success-border: color-mix(in srgb, var(--color-success) 47%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 7%, transparent);
+  --color-warning-border: color-mix(in srgb, var(--color-warning) 47%, transparent);
+  --color-error-soft: color-mix(in srgb, var(--color-error) 7%, transparent);
+  --color-error-border: color-mix(in srgb, var(--color-error) 47%, transparent);
   --color-primary-foreground: #FFFFFF;
-  --color-primary-text: #93B4FF;
+  --color-focus-ring-outer: color-mix(in srgb, var(--color-focus-ring) 30%, transparent);
+  --color-axis-line: var(--color-border-strong);
+  --shadow-focus: 0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring);
+  --shadow-sm: 0 1px 2px #19190908;
+  --shadow-md: 0 6px 18px #1919090c;
+  --shadow-lg: 0 18px 46px #1919091f;
+}
 
-  /* --- 3. Cores: Acento Seletivo (Cyan Telemetry) --- */
-  --color-accent: #00D1FF;
-  --color-accent-soft: rgba(0, 209, 255, 0.12);
-  --color-accent-border: rgba(0, 209, 255, 0.36);
+:root[data-theme="dark"],
+[data-ginga-media] {
+  color-scheme: dark;
+  --color-bg-canvas: #10110F;
+  --color-bg-surface: #191B18;
+  --color-bg-surface-elevated: #222520;
+  --color-bg-surface-hover: #282C25;
+  --color-bg-surface-active: #30342D;
+  --color-bg-overlay: rgba(0,0,0,.72);
+  --color-bg-subtle: rgba(244,241,232,.06);
+  --color-primary: #2155E8;
+  --color-primary-hover: #1749D3;
+  --color-primary-active: #143DB7;
+  --color-primary-pressed: #1036A8;
+  --color-primary-text: #A1BDFF;
+  --color-accent: #83DAE9;
+  --color-success: #80DDB2;
+  --color-warning: #FFD27B;
+  --color-error: #FFA6A5;
+  --color-text-primary: #F4F1E8;
+  --color-text-secondary: #D3D4CA;
+  --color-text-muted: #AFB3A8;
+  --color-text-disabled: #858A7D;
+  --color-border-subtle: #353932;
+  --color-border-default: #505448;
+  --color-border-strong: #878F80;
+  --color-focus-ring: #A1BDFF;
+  --color-primary-soft: color-mix(in srgb, var(--color-primary-text) 10%, transparent);
+  --color-primary-border: color-mix(in srgb, var(--color-primary-text) 47%, transparent);
+  --color-primary-soft-hover: color-mix(in srgb, var(--color-primary-text) 15%, transparent);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --color-accent-border: color-mix(in srgb, var(--color-accent) 47%, transparent);
+  --color-success-soft: color-mix(in srgb, var(--color-success) 10%, transparent);
+  --color-success-border: color-mix(in srgb, var(--color-success) 47%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 10%, transparent);
+  --color-warning-border: color-mix(in srgb, var(--color-warning) 47%, transparent);
+  --color-error-soft: color-mix(in srgb, var(--color-error) 10%, transparent);
+  --color-error-border: color-mix(in srgb, var(--color-error) 47%, transparent);
+  --color-primary-foreground: #FFFFFF;
+  --color-focus-ring-outer: color-mix(in srgb, var(--color-focus-ring) 30%, transparent);
+  --color-axis-line: var(--color-border-strong);
+  --shadow-focus: 0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring);
+  --shadow-sm: 0 1px 2px #0003;
+  --shadow-md: 0 6px 18px #0004;
+  --shadow-lg: 0 16px 40px #0007;
+}
 
-  /* --- 4. Cores: Estados Semânticos --- */
-  --color-success: #10B981;
-  --color-success-soft: rgba(16, 185, 129, 0.14);
-  --color-success-border: rgba(16, 185, 129, 0.38);
-
-  --color-warning: #F59E0B;
-  --color-warning-soft: rgba(245, 158, 11, 0.14);
-  --color-warning-border: rgba(245, 158, 11, 0.40);
-
-  --color-error: #EF4444;
-  --color-error-soft: rgba(239, 68, 68, 0.14);
-  --color-error-border: rgba(239, 68, 68, 0.42);
-
-  /* --- 5. Cores: Linhas, Eixos e Bordas (#64748B controlado) --- */
-  --color-border-subtle: rgba(100, 116, 139, 0.20);
-  --color-border-default: rgba(100, 116, 139, 0.32);
-  --color-border-strong: rgba(100, 116, 139, 0.54);
-  --color-axis-line: rgba(100, 116, 139, 0.42);
-  --color-focus-ring: #2F6BFF;
-  --color-focus-ring-outer: rgba(47, 107, 255, 0.32);
-
-  /* --- 6. Cores: Textos (Contraste WCAG AA+) --- */
-  --color-text-primary: #F1F5F9;
-  --color-text-secondary: #94A3B8;
-  --color-text-muted: #8296B0;
-  --color-text-disabled: #64748B;
-
+:root {
   /* --- 7. Cores Táticas & Esportivas --- */
   --color-pitch-turf-dark: #0F231A;
   --color-pitch-turf-light: #132C21;
@@ -86,6 +121,8 @@
   --color-simulation: #00D1FF;
 
   /* --- 8. Tipografia --- */
+  --font-cover-condensed: "Barlow Condensed", var(--font-inter), sans-serif;
+  --font-cover-editorial: "Bodoni Moda", Georgia, "Times New Roman", serif;
   --font-display: "Satoshi", var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -119,16 +156,12 @@
   /* --- 10. Raios de Borda --- */
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-md: 7px;
+  --radius-lg: 9px;
+  --radius-xl: 12px;
   --radius-full: 9999px;
 
   /* --- 11. Elevação, Sombras e Blur --- */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.58), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
-  --shadow-focus: 0 0 0 2px var(--color-bg-canvas), 0 0 0 4px var(--color-focus-ring);
   --blur-sm: 8px;
   --blur-md: 16px;
 
@@ -169,22 +202,18 @@
   --safe-right: env(safe-area-inset-right, 0px);
 }
 
-/* --- 16. Tokens Editoriais Isolados da Capa Fotográfica (Rota `/`) --- */
 [data-ginga-home] {
-  color-scheme: light;
-  --cover-paper: #F4F1E8;
-  --cover-ink: #121412;
-  --cover-ink-muted: #454945;
-  --cover-blue: #124CF0;
-  --cover-blue-hover: #0E3EC7;
-  --cover-rule: rgba(22, 25, 21, 0.26);
-  --cover-rule-subtle: rgba(22, 25, 21, 0.16);
+  --cover-paper: var(--color-bg-canvas);
+  --cover-ink: var(--color-text-primary);
+  --cover-ink-muted: var(--color-text-secondary);
+  --cover-blue: var(--color-focus-ring);
+  --cover-blue-hover: var(--color-primary-hover);
+  --cover-rule: var(--color-border-default);
+  --cover-rule-subtle: var(--color-border-subtle);
   --cover-dark: #10110F;
   --cover-dark-ink: #F4F1E8;
   --cover-gold: #F1CC5A;
   --cover-print-shadow: 0 4px 4px rgba(12, 22, 36, 0.07), 0 14px 22px -14px rgba(32, 27, 13, 0.38);
-  --font-cover-condensed: "Barlow Condensed", var(--font-inter), sans-serif;
-  --font-cover-editorial: "Bodoni Moda", Georgia, "Times New Roman", serif;
 }
 
 @media (prefers-reduced-motion: reduce) {

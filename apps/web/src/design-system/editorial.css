@@ -1,0 +1,263 @@
+/* Tipografia de capa para momentos de decisão. Dados e controles seguem em Inter. */
+.ginga-condensed {
+  font-family: var(--font-cover-condensed) !important;
+}
+.ginga-theme:focus-visible, .ginga-header a:focus-visible, .ginga-format button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.ginga-header {
+  background-color: var(--color-bg-canvas);
+}
+.ginga-theme {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--color-text-primary);
+  transition: background-color var(--duration-micro);
+  outline-offset: 2px;
+}
+.ginga-theme svg {
+  grid-area: 1 / 1;
+  transition: opacity var(--duration-micro), transform var(--duration-component) var(--ease-cover-settle);
+}
+.ginga-theme:hover, .ginga-theme:focus-visible {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-text);
+}
+html[data-theme="dark"] .ginga-theme svg:first-child,
+html:not([data-theme="dark"]) .ginga-theme svg:last-child {
+  opacity: 0;
+  transform: scale(.55) rotate(-45deg);
+}
+.ginga-section-label, .ginga-studio-label {
+  font: 700 .74rem/1.35 var(--font-mono);
+  color: var(--color-primary-text);
+  letter-spacing: .085em;
+  text-transform: uppercase;
+}
+.ginga-pelada h1, .ginga-studio h1,
+.ginga-task-title, .ginga-lesson-title, .ginga-replays h2 {
+  font: 700 clamp(2rem, 3.4vw, 3.5rem)/.98 var(--font-cover-condensed);
+  letter-spacing: -.032em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.ginga-pelada h1, .ginga-studio h1 {
+  font-size: clamp(3.7rem, 7.8vw, 7.25rem);
+}
+.ginga-pelada em, .ginga-studio em {
+  display: block;
+  padding-bottom: .07em;
+  font: italic 400 .77em/1.05 var(--font-cover-editorial);
+  text-transform: lowercase;
+  letter-spacing: -.066em;
+  color: var(--color-primary-text);
+}
+
+/* 01 • O campo mostra a formação escolhida antes de gravar uma sessão. */
+.ginga-pelada {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.13fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  padding-block: clamp(.5rem, 3vh, 2.5rem);
+  border-bottom: 1px solid var(--color-border-default);
+}
+.ginga-pelada-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(1rem, 2.4vh, 2rem);
+}
+.ginga-pelada[data-active="true"] { display: block; padding-block: 0 1.25rem; }
+.ginga-pelada[data-active="true"] .ginga-pelada-copy {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ginga-pelada[data-active="true"] .ginga-section-label { display: none; }
+.ginga-pelada[data-active="true"] h1 { font-size: clamp(2rem, 4vw, 3.5rem); }
+.ginga-pelada[data-active="true"] em { display: inline; }
+.ginga-format { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.ginga-format p { font-size: .875rem; color: var(--color-text-secondary); }
+.ginga-format button { min-height: 44px; font-weight: 700; font-size: 1rem; padding-inline: 1.125rem; }
+.ginga-format [role="radiogroup"] { border-color: var(--color-border-default); }
+.ginga-format [aria-checked="true"] { color: var(--color-primary-text); }
+.ginga-pelada-copy > button { padding-inline: 1.5rem; min-height: 52px; }
+.ginga-formation {
+  background: #124cf0;
+  color: #fffdf6;
+  transform: rotate(-2deg);
+  overflow: hidden;
+  box-shadow: 6px 8px 0 var(--color-border-subtle);
+}
+.ginga-formation svg { width: 100%; display: block; }
+.ginga-formation .ginga-player {
+  transition: transform var(--duration-context) var(--ease-cover-settle), opacity var(--duration-micro);
+}
+.ginga-setup-row { border-bottom: 1px solid var(--color-border-default); padding-bottom: 1rem; }
+.ginga-match-panel { border-top: 3px solid var(--color-primary); box-shadow: none; }
+.ginga-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.25rem, 1.4vw, 1rem);
+  padding: .5rem clamp(.5rem, 2vw, 1.5rem);
+  background: var(--color-text-primary);
+  color: var(--color-bg-canvas);
+  border-radius: var(--radius-sm);
+}
+.ginga-score span { color: inherit; }
+.ginga-score .tabular-nums {
+  font-family: var(--font-cover-condensed);
+  font-weight: 700;
+  font-size: clamp(2.25rem, 7vw, 5.75rem);
+}
+.ginga-score > span { opacity: .72; }
+
+/* 02 • O recorte de terra pertence à entrada. Nenhuma sobreposição no clipe real. */
+.ginga-vision-tools {
+  border-bottom: 1px solid var(--color-border-default);
+}
+.ginga-vision-tools [role="tablist"] { max-width: 100%; flex-wrap: nowrap; gap: 4px; }
+.ginga-vision-tools [role="tab"] { min-height: 40px; }
+@media (max-height: 760px) and (min-width: 1024px) {
+  .ginga-vision-tools { padding-bottom: .45rem; }
+  .ginga-vision-clip-title { font-size: 1.45rem !important; }
+}
+.ginga-studio {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(1rem, 2vw, 1.75rem);
+  min-width: 0;
+  padding: clamp(1.25rem, 3.5vw, 4rem);
+  padding-right: 44%;
+  min-height: clamp(24rem, 55svh, 38rem);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+}
+.ginga-studio > :not(.ginga-studio-art) { max-width: 100%; overflow-wrap: anywhere; }
+.ginga-studio h1 { font-size: clamp(3rem, 5.9vw, 6.5rem); }
+.ginga-studio button { min-height: 48px; }
+.ginga-studio [role="alert"], .ginga-studio [role="status"] { overflow-wrap: anywhere; }
+.ginga-studio-intro {
+  line-height: 1.55;
+  margin-top: 1.5rem;
+  font-size: clamp(.875rem, 1.06vw, 1rem);
+  color: var(--color-text-secondary);
+}
+.ginga-local-note { font: 500 .75rem/1.5 var(--font-sans); color: var(--color-text-secondary); }
+.ginga-studio-art {
+  position: absolute;
+  inset: 0 0 0 61%;
+  background: #8c461f;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ginga-studio-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/images/cover/vision-588.webp") center 65% / cover no-repeat;
+  transition: transform var(--duration-context) var(--ease-cover-settle);
+}
+.ginga-studio-art span {
+  position: absolute;
+  inset: 6%;
+  background:
+    linear-gradient(#fff 0 0) left top, linear-gradient(#fff 0 0) left top,
+    linear-gradient(#fff 0 0) right top, linear-gradient(#fff 0 0) right top,
+    linear-gradient(#fff 0 0) left bottom, linear-gradient(#fff 0 0) left bottom,
+    linear-gradient(#fff 0 0) right bottom, linear-gradient(#fff 0 0) right bottom;
+  background-repeat: no-repeat;
+  background-size: 23px 2px, 2px 23px;
+  transition: transform var(--duration-component) var(--ease-cover-settle);
+}
+.ginga-studio[data-dragging="true"] {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -3px;
+  background: var(--color-primary-soft);
+}
+.ginga-studio[data-dragging="true"] > * { pointer-events: none; }
+.ginga-studio:is(:focus-within,[data-dragging="true"]) .ginga-studio-art span { transform: scale(.87); }
+.ginga-studio:is(:focus-within,[data-dragging="true"]) .ginga-studio-art::before { transform: scale(1.065); }
+.ginga-replays { border: 0; box-shadow: none; background: transparent; min-width: 0; }
+.ginga-replays h2 { font-size: clamp(1.6rem, 2.45vw, 2.75rem); }
+
+/* 03 • Livro aberto. A foto, o título e a prancha têm prioridade sobre a moldura. */
+.ginga-filters { border-bottom: 1px solid var(--color-border-default); }
+.ginga-archive-rail { border-right: 1px solid var(--color-border-default); padding-right: .65rem; }
+.ginga-archive-rail li + li { border-top: 1px solid var(--color-border-subtle); }
+.ginga-archive-rail li button {
+  border-radius: 0;
+  border-color: transparent;
+  padding: .75rem .625rem;
+}
+.ginga-archive-rail li p:first-child {
+  font-size: .925rem;
+  letter-spacing: -.015em;
+}
+.ginga-archive-rail [aria-current="true"] p:first-child { color: var(--color-primary-text); }
+.ginga-archive-rail button span { font-variant-numeric: tabular-nums; }
+.ginga-study { padding-block: .5rem .85rem; border-bottom: 1px solid var(--color-border-subtle); }
+.ginga-study .ginga-lesson-title { font-size: clamp(2.1rem, 3.4vw, 3.6rem); line-height: .94; }
+.ginga-lesson-title-num {
+  font-family: var(--font-cover-editorial);
+  font-style: italic;
+  font-weight: 400;
+  font-size: .78em;
+  letter-spacing: -.04em;
+  color: var(--color-primary-text);
+  font-variant-numeric: tabular-nums;
+}
+.ginga-quote {
+  color: var(--color-text-primary);
+  font: italic 400 clamp(.98rem, 1.25vw, 1.16rem)/1.35 var(--font-cover-editorial);
+  letter-spacing: -.02em;
+  text-wrap: pretty;
+}
+.ginga-study figure > div { border-radius: 2px; }
+@media (max-height: 760px) and (min-width: 1100px) {
+  .ginga-study { padding-block: .25rem .5rem; }
+  .ginga-study .ginga-lesson-title { font-size: 2.15rem; }
+  .ginga-study .ginga-quote { font-size: .94rem; }
+}
+@media (max-width: 767px) {
+  .ginga-pelada { grid-template-columns: minmax(0,1fr); padding-top: 0; }
+  .ginga-pelada-copy > button { width: 100%; }
+  .ginga-formation { transform: none; width: min(100%, 22rem); margin: 0 auto; box-shadow: none; }
+  .ginga-format { gap: .45rem; }
+  .ginga-pelada:not([data-active="true"]) h1 { font-size: clamp(2.65rem, 11vw, 4.5rem); }
+  .ginga-pelada em, .ginga-studio em { display: inline; }
+  .ginga-match-panel { padding: .875rem; }
+  .ginga-score-row { gap: .3rem; }
+  .ginga-studio { min-height: auto; padding: 1.25rem; }
+  .ginga-studio h1 { font-size: clamp(2.4rem, 10vw, 4rem); }
+  .ginga-studio-art { display: none; }
+  .ginga-studio-intro { margin-top: .875rem; }
+  .ginga-replays { padding-inline: 0; }
+  .ginga-study { padding-top: .25rem; }
+}
+@media (max-width: 439px) {
+  .ginga-vision-tools > div { min-width: 0; width: 100%; }
+  .ginga-vision-tools [role="tablist"] { width: 100%; }
+  .ginga-vision-tools [role="tab"] { flex: 1; padding: .3rem; }
+  .ginga-vision-tools [role="tab"] svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ginga-theme svg, .ginga-formation .ginga-player, .ginga-studio-art::before,
+  .ginga-studio-art span { transition: none; }
+}

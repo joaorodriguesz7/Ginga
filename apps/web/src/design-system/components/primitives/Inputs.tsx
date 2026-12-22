@@ -84,7 +84,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className={cn(
               "text-xs",
               error
-                ? "text-[#FCA5A5]"
+                ? "text-[var(--color-error)]"
                 : "text-[var(--color-text-muted)]"
             )}
           >
@@ -199,7 +199,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             id={describedById}
             className={cn(
               "text-xs",
-              error ? "text-[#FCA5A5]" : "text-[var(--color-text-muted)]"
+              error ? "text-[var(--color-error)]" : "text-[var(--color-text-muted)]"
             )}
           >
             {error ?? hint}

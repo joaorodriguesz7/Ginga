@@ -355,10 +355,10 @@ export function ConfidenceIndicator({
   const pct = Math.round(Math.max(0, Math.min(1, confidence)) * 100);
   const toneColor =
     pct >= 80
-      ? "bg-[var(--color-success)] text-[#6EE7B7]"
+      ? "bg-[var(--color-success)] text-[var(--color-success)]"
       : pct >= 55
-        ? "bg-[var(--color-warning)] text-[#FCD34D]"
-        : "bg-[var(--color-error)] text-[#FCA5A5]";
+        ? "bg-[var(--color-warning)] text-[var(--color-warning)]"
+        : "bg-[var(--color-error)] text-[var(--color-error)]";
 
   return (
     <div className={cn("inline-flex items-center gap-2", className)}>

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../design-system/tokens.css";
+@import "../design-system/editorial.css";
 
 @theme inline {
   --font-display: "Satoshi", var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;

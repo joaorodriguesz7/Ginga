@@ -26,7 +26,7 @@ export function MobileBottomNav({
         <button
           type="button"
           onClick={onExpand}
-          className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-[rgba(19,24,34,0.92)] border border-[rgba(255,255,255,0.12)] text-xs font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-lg)] supports-[backdrop-filter]:backdrop-blur-[14px]"
+          className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full bg-[var(--color-bg-surface)] border border-[var(--color-border-subtle)] text-xs font-medium text-[var(--color-text-primary)] shadow-[var(--shadow-lg)] supports-[backdrop-filter]:backdrop-blur-[14px]"
         >
           Mostrar navegação
         </button>
@@ -37,9 +37,9 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Navegação inferior mobile"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-[var(--z-sticky)] px-2.5 pt-1 pb-[calc(0.5rem+var(--safe-bottom))] pointer-events-none"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-[var(--z-sticky)] border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]/95 pb-[var(--safe-bottom)] supports-[backdrop-filter]:backdrop-blur-[10px]"
     >
-      <div className="pointer-events-auto mx-auto grid max-w-md grid-cols-4 items-center gap-1 rounded-[18px] bg-[rgba(15,20,29,0.92)] border border-[rgba(255,255,255,0.1)] p-1 shadow-[0_14px_36px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.06)] supports-[backdrop-filter]:backdrop-blur-[16px]">
+      <div className="mx-auto grid max-w-lg grid-cols-4 items-stretch">
         {PRIMARY_NAV_ITEMS.map((item) => {
           const active = isNavItemActive(pathname, item.href);
           const Icon = item.icon;
@@ -49,9 +49,9 @@ export function MobileBottomNav({
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-[13px] px-1 py-1.5 transition-transform duration-[var(--duration-instant)] active:scale-[0.95]",
+                "relative flex flex-col items-center justify-center gap-1 min-h-[54px] px-1 py-2 transition-colors duration-[var(--duration-instant)] active:opacity-80",
                 active
-                  ? "text-[var(--color-text-primary)]"
+                  ? "text-[var(--color-primary-text)]"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               )}
             >
@@ -59,15 +59,13 @@ export function MobileBottomNav({
                 <motion.span
                   layoutId="ginga-mobile-nav-pill"
                   transition={GINGA_TRANSITIONS.micro}
-                  className="absolute inset-0 rounded-[13px] bg-[rgba(47,107,255,0.18)] border border-[rgba(47,107,255,0.4)]"
+                  className="absolute inset-x-4 top-0 h-[2.5px] bg-[var(--color-primary-text)]"
                 />
               )}
               <Icon
                 className={cn(
                   "relative z-10 h-[18px] w-[18px] shrink-0 transition-colors",
-                  active
-                    ? "text-[var(--color-primary-text)] stroke-[2.2]"
-                    : "stroke-[1.8]"
+                  active ? "stroke-[2.2]" : "stroke-[1.7]"
                 )}
                 aria-hidden="true"
               />

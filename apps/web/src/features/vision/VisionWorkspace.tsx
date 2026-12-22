@@ -4,17 +4,11 @@ import * as React from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
-  BookmarkPlus,
-  Box,
-  ChevronLeft,
-  ChevronRight,
   Circle,
   Cpu,
   Eclipse,
   Eye,
   EyeOff,
-  Film,
-  FlaskConical,
   FolderOpen,
   Hexagon,
   Lock,
@@ -23,18 +17,21 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Pause,
+  Pencil,
   Pentagon,
   Play,
+  Plus,
   Redo2,
   Route,
   Save,
+  SkipBack,
+  SkipForward,
   Snowflake,
   Sparkles,
   SquareDashed,
   Trash2,
   Type,
   Undo2,
-  Upload,
   UserPlus,
 } from "lucide-react";
 import type {
@@ -65,7 +62,7 @@ import {
   validateLocalVideoMetadata,
   type UndoStack,
 } from "@ginga/domain";
-import { Button, Surface, useToast } from "@/design-system";
+import { BottomSheet, Button, Surface, useToast } from "@/design-system";
 import { computeLocalClipFingerprint } from "@/lib/vision/clipFingerprint";
 import {
   captureFrozenFrameInMemory,
@@ -171,6 +168,23 @@ const TOOL_ITEMS: Array<{
   { id: "selective_dimming", label: "Escurecimento seletivo", shortLabel: "Escurecer", icon: <Eclipse className="h-4 w-4" /> },
   { id: "text", label: "Texto tático", shortLabel: "Texto", icon: <Type className="h-4 w-4" /> },
 ];
+
+const DESKTOP_PRIMARY_TOOL_IDS = new Set<VisionEditorTool>([
+  "select",
+  "player_marker",
+  "spotlight",
+  "arrow",
+  "pass_line",
+  "free_zone",
+  "text",
+]);
+
+const MOBILE_PRIMARY_TOOL_IDS = new Set<VisionEditorTool>([
+  "select",
+  "spotlight",
+  "pass_line",
+  "arrow",
+]);
 
 const COLOR_SWATCHES = [
   { hex: "#2F6BFF", label: "Azul telemetria" },
@@ -298,6 +312,9 @@ export function VisionWorkspace({
   const [momentNote, setMomentNote] = React.useState("");
   const [hasUnsavedDraft, setHasUnsavedDraft] = React.useState(false);
   const [pendingSwapFile, setPendingSwapFile] = React.useState<File | null>(null);
+  const [moreToolsOpen, setMoreToolsOpen] = React.useState(false);
+  const [colorPickerOpen, setColorPickerOpen] = React.useState(false);
+  const [mobileNoteSheetOpen, setMobileNoteSheetOpen] = React.useState(false);
 
   // Camada assistida (Bloco B) por momento atual
   const [engineReport, setEngineReport] =
@@ -482,6 +499,10 @@ export function VisionWorkspace({
           target.isContentEditable)
       ) {
         return;
+      }
+      if (e.key === "Escape") {
+        setMoreToolsOpen(false);
+        setColorPickerOpen(false);
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
@@ -1122,9 +1143,18 @@ export function VisionWorkspace({
   const confirmedFrameIndex = clip
     ? resolveConfirmedFrameIndex(currentTimeMs, clip.timingProbe)
     : null;
+  const primaryDesktopTools = TOOL_ITEMS.filter((t) =>
+    DESKTOP_PRIMARY_TOOL_IDS.has(t.id)
+  );
+  const activeToolInExtraDesktop = !DESKTOP_PRIMARY_TOOL_IDS.has(activeTool);
+  const activeToolInExtraMobile = !MOBILE_PRIMARY_TOOL_IDS.has(activeTool);
+  const progressPct =
+    clip && clip.durationMs > 0
+      ? Math.max(0, Math.min(100, (currentTimeMs / clip.durationMs) * 100))
+      : 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-3 pt-3 pb-14 sm:px-5 lg:px-6">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-4 pt-2 pb-10 sm:px-6 lg:px-12 lg:pt-4">
       {/* Input oculto compartilhado para abrir clipe local */}
       <input
         ref={fileInputRef}
@@ -1139,74 +1169,83 @@ export function VisionWorkspace({
         }}
       />
 
-      {/* Cabeçalho compacto com seletor de modos (Modo 01 operacional; 02 e 03 identificados como Fase 6) */}
-      <header className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3.5 py-2.5">
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[var(--tracking-widest)] text-[#60A5FA]">
-            <Film className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>GINGA Vision</span>
-          </div>
-          {clip && (
-            <span className="truncate text-xs font-medium text-[var(--color-text-primary)] max-w-[220px] sm:max-w-[340px]">
-              · {clip.displayName}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="tablist"
-            aria-label="Modos do GINGA Vision"
-            className="inline-flex rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-0.5"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "video"}
-              onClick={() => setMode("video")}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-                mode === "video"
-                  ? "bg-[#2F6BFF] text-white"
-                  : "text-[var(--color-text-secondary)] hover:text-white"
-              }`}
-            >
-              <Film className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>01 · Vídeo</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "field3d"}
-              onClick={() => handleOpenMode("field3d")}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                mode === "field3d"
-                  ? "bg-[#2F6BFF] text-white font-semibold"
-                  : "text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
-              }`}
-            >
-              <Box className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>02 · Campo 3D</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "simulation"}
-              onClick={() => handleOpenMode("simulation")}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                mode === "simulation"
-                  ? "bg-[#2F6BFF] text-white font-semibold"
-                  : "text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
-              }`}
-            >
-              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>03 · Simulação</span>
-            </button>
+      {/* Cabeçalho editorial com abas sublinhadas (compacta automaticamente em telas baixas) */}
+      <header className="ginga-vision-tools flex flex-col gap-2 pb-2.5 lg:flex-row lg:items-end lg:justify-between lg:gap-6 lg:pb-3">
+        <div className="flex items-center justify-between gap-3 min-w-0 lg:flex-col lg:items-start lg:gap-0.5">
+          <div className="min-w-0">
+            <span className="ginga-section-label block">02 / Vision</span>
+            {clip && (
+              <h1 className="ginga-vision-clip-title mt-0.5 truncate ginga-condensed text-[1.45rem] sm:text-[1.9rem] lg:text-[clamp(1.75rem,2.4vw,2.45rem)] font-bold uppercase leading-[0.95] tracking-[-0.02em] text-[var(--color-text-primary)] max-w-[230px] sm:max-w-[440px] lg:max-w-[540px]">
+                {clip.displayName}
+              </h1>
+            )}
           </div>
 
           {mode === "video" && clip && (
             <Button
               size="sm"
               variant="secondary"
+              className="lg:hidden shrink-0 bg-transparent"
+              leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
+              onClick={() => {
+                setReopenTargetSession(null);
+                fileInputRef.current?.click();
+              }}
+            >
+              Trocar vídeo
+            </Button>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between gap-4 lg:justify-end">
+          <div
+            role="tablist"
+            aria-label="Modos do GINGA Vision"
+            className="flex w-full lg:w-auto items-center gap-1 sm:gap-4"
+          >
+            {(
+              [
+                { id: "video" as const, num: "01", label: "Vídeo" },
+                { id: "field3d" as const, num: "02", label: "Campo 3D" },
+                { id: "simulation" as const, num: "03", label: "Simulação" },
+              ] as const
+            ).map((tab) => {
+              const active = mode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() =>
+                    tab.id === "video" ? setMode("video") : handleOpenMode(tab.id)
+                  }
+                  className={`relative inline-flex flex-1 lg:flex-none min-h-[40px] items-center justify-center gap-1.5 px-2 pb-1.5 text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? "font-semibold text-[var(--color-primary-text)]"
+                      : "font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                  }`}
+                >
+                  <span className="hidden sm:inline font-mono text-[11px] opacity-75">
+                    {tab.num} ·
+                  </span>
+                  <span>{tab.label}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-1 bottom-0 h-[2px] bg-[var(--color-primary-text)]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {mode === "video" && clip && (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="hidden lg:inline-flex shrink-0 bg-transparent"
               leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
               onClick={() => {
                 setReopenTargetSession(null);
@@ -1223,7 +1262,7 @@ export function VisionWorkspace({
       {storageStatus.warning && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3.5 py-2 text-xs text-[#FDE68A]"
+          className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3.5 py-2 text-xs text-[var(--color-warning)]"
         >
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{storageStatus.warning}</span>
@@ -1235,7 +1274,7 @@ export function VisionWorkspace({
         <div
           role="alertdialog"
           aria-label="Confirmar troca de vídeo"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[#1B1710] px-4 py-3 text-xs text-[#FDE68A]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-4 py-3 text-xs text-[var(--color-warning)]"
         >
           <span>
             Há desenhos ou revisões não salvos no momento atual. Trocar para{" "}
@@ -1347,27 +1386,20 @@ export function VisionWorkspace({
               const f = e.dataTransfer.files?.[0];
               if (f) requestOpenFile(f);
             }}
-            className={`lg:col-span-8 flex flex-col items-center justify-center gap-4 rounded-[var(--radius-xl)] border-2 border-dashed px-6 py-12 text-center transition-colors ${
-              dragActive
-                ? "border-[#00D1FF] bg-[rgba(0,209,255,0.08)]"
-                : "border-[var(--color-border-default)] bg-[var(--color-bg-surface)]"
-            }`}
+            className="ginga-studio lg:col-span-8"
+            data-dragging={dragActive}
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#2F6BFF]/40 bg-[rgba(47,107,255,0.14)] text-[#60A5FA]">
-              <Upload className="h-5 w-5" aria-hidden="true" />
+            <div className="ginga-studio-art" aria-hidden="true">
+              <span />
             </div>
-
-            <div className="max-w-lg">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-text-primary)]">
-                Análise tática sobre vídeo local.
-              </h1>
-              <p className="mt-2 text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
-                Abra um clipe de partida profissional (priorize{" "}
-                <strong className="text-[var(--color-text-primary)]">
-                  MP4 1080p de 30–60 s
-                </strong>
-                ; clipes curtos também são aceitos). O vídeo permanece apenas no
-                seu dispositivo, sem envio externo.
+            <div className="ginga-studio-label" aria-hidden="true">
+              {dragActive ? "Solte o vídeo aqui" : "Vídeo local"}
+            </div>
+            <div>
+              <h1>Leia <em>o lance.</em></h1>
+              <p className="ginga-studio-intro">
+                Abra ou arraste um vídeo de uma partida profissional. Recomendamos MP4 em 1080p,
+                de 30 a 60 segundos. Clipes mais curtos também funcionam.
               </p>
             </div>
 
@@ -1385,7 +1417,7 @@ export function VisionWorkspace({
             {loadError && (
               <div
                 role="alert"
-                className="flex max-w-lg items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-3.5 py-2.5 text-left text-xs text-[#FECACA]"
+                className="flex max-w-lg items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-3.5 py-2.5 text-left text-xs text-[var(--color-error)]"
               >
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{loadError}</span>
@@ -1416,20 +1448,18 @@ export function VisionWorkspace({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-2 font-mono text-[11px] text-[var(--color-text-muted)]">
+            <div className="ginga-local-note flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1">
                 <Lock className="h-3 w-3" aria-hidden="true" />
-                Zero upload externo
+                O vídeo fica no dispositivo
               </span>
-              <span>·</span>
-              <span>Editor manual 100% offline</span>
               <span>·</span>
               <span>Limite 512 MiB / 3 min</span>
             </div>
           </section>
 
           {/* Lista de análises locais salvas em IndexedDB (sem vídeo) */}
-          <Surface elevation="surface" padding="md" className="lg:col-span-4 flex flex-col gap-3">
+          <Surface elevation="surface" padding="md" className="ginga-replays lg:col-span-4 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
                 Análises salvas no dispositivo
@@ -1475,7 +1505,7 @@ export function VisionWorkspace({
                       type="button"
                       aria-label={`Excluir análise local de ${sess.display_name}`}
                       onClick={() => void handleDeleteSavedSession(sess.clip_id)}
-                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-white/5 hover:text-[#FCA5A5] cursor-pointer"
+                      className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-error)] cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -1486,141 +1516,328 @@ export function VisionWorkspace({
           </Surface>
         </div>
       ) : (
-        /* Editor Completo do Modo 01 · Vídeo */
-        <div className="flex flex-col gap-3">
+        /* Editor Completo do Modo 01 · Vídeo — Prancha 02-vision.png */
+        <div className="flex flex-col gap-2.5">
           {/* Avisos não-bloqueantes sobre formato/duração */}
           {clip.advisories.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3 py-1.5 text-[11px] text-[var(--color-text-secondary)]">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border-subtle)] pb-2 text-[11px] text-[var(--color-text-secondary)]">
               {clip.advisories.map((msg, i) => (
                 <span key={i}>• {msg}</span>
               ))}
             </div>
           )}
 
-          {/* Barra compacta de ferramentas manuais + cor + espessura + desfazer/refazer */}
-          <section
-            aria-label="Ferramentas manuais de anotação tática"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-2"
-          >
-            <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Ferramentas de desenho">
-              {TOOL_ITEMS.map((item) => {
-                const active = activeTool === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={active}
-                    title={item.label}
-                    aria-label={item.label}
-                    onClick={() => setActiveTool(item.id)}
-                    className={`inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-[var(--radius-sm)] border px-2 text-xs font-medium transition-colors cursor-pointer ${
-                      active
-                        ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.2)] text-white"
-                        : "border-transparent bg-transparent text-[var(--color-text-secondary)] hover:bg-white/5 hover:text-white"
-                    }`}
-                  >
-                    {item.icon}
-                    <span className="hidden xl:inline">{item.shortLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Seletor de cor */}
-              <div className="flex items-center gap-1" role="group" aria-label="Cor do desenho">
-                {COLOR_SWATCHES.map((sw) => (
-                  <button
-                    key={sw.hex}
-                    type="button"
-                    aria-label={sw.label}
-                    aria-pressed={activeColor === sw.hex}
-                    onClick={() => {
-                      setActiveColor(sw.hex);
-                      if (selectedAnnotation) updateSelectedAnnotation({ color: sw.hex });
-                    }}
-                    className={`h-6 w-6 rounded-full border-2 cursor-pointer ${
-                      activeColor === sw.hex
-                        ? "border-white scale-110"
-                        : "border-white/25"
-                    }`}
-                    style={{ backgroundColor: sw.hex }}
-                  />
-                ))}
-              </div>
-
-              {/* Espessura */}
-              <select
-                aria-label="Espessura do traço"
-                value={activeStrokeWidth}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  setActiveStrokeWidth(val);
-                  if (selectedAnnotation) {
-                    updateSelectedAnnotation({ stroke_width: val });
-                  }
-                }}
-                className="min-h-[36px] rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 font-mono text-xs text-[var(--color-text-primary)]"
-              >
-                <option value={2}>Fino (2px)</option>
-                <option value={3}>Médio (3px)</option>
-                <option value={5}>Forte (5px)</option>
-                <option value={7}>Destaque (7px)</option>
-              </select>
-
-              {/* Ocultar camada + Desfazer / Refazer + Recolher painel */}
-              <button
-                type="button"
-                aria-pressed={!showAnnotations}
-                aria-label={showAnnotations ? "Ocultar desenhos" : "Mostrar desenhos"}
-                onClick={() => setShowAnnotations((v) => !v)}
-                className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
-              >
-                {showAnnotations ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-              </button>
-
-              <button
-                type="button"
-                aria-label="Desfazer desenho"
-                disabled={undoStack.past.length === 0}
-                onClick={handleUndo}
-                className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <Undo2 className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                aria-label="Refazer desenho"
-                disabled={undoStack.future.length === 0}
-                onClick={handleRedo}
-                className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
-              >
-                <Redo2 className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                aria-label={panelOpen ? "Recolher painel lateral" : "Abrir painel lateral"}
-                onClick={() => setPanelOpen((v) => !v)}
-                className="hidden lg:inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
-              >
-                {panelOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
-              </button>
-            </div>
-          </section>
-
-          {/* Palco principal: Vídeo amplo + controles logo abaixo + painel recolhível à direita (ou abaixo no mobile) */}
+          {/* Grade principal: Mídia dominante (esquerda) + Filete vertical + Painel 300-340px (direita) */}
           <div
-            className={`grid grid-cols-1 gap-3.5 items-start ${
-              panelOpen ? "lg:grid-cols-[minmax(0,1fr)_340px]" : "lg:grid-cols-1"
+            className={`grid grid-cols-1 gap-4 lg:gap-0 items-start ${
+              panelOpen
+                ? "lg:grid-cols-[minmax(0,1fr)_328px]"
+                : "lg:grid-cols-1"
             }`}
           >
-            <div className="min-w-0 flex flex-col gap-2.5">
-              {/* Superfície de vídeo com sobreposição alinhada estritamente à imagem útil */}
+            {/* Coluna de Mídia: no desktop [Toolbar -> Vídeo -> Timeline]; no celular [Vídeo -> Timeline -> Toolbar enxuta] */}
+            <div
+              className={`min-w-0 flex flex-col gap-2.5 ${
+                panelOpen
+                  ? "lg:border-r lg:border-[var(--color-border-subtle)] lg:pr-6"
+                  : ""
+              }`}
+            >
+              {/* Barra enxuta de ferramentas manuais (acima do vídeo no desktop; abaixo do transporte no celular) */}
+              <section
+                aria-label="Ferramentas manuais de anotação tática"
+                className="relative order-3 lg:order-1 flex items-center justify-between gap-2 border-y lg:border-y-0 lg:border-b border-[var(--color-border-subtle)] py-1.5 lg:pt-0 lg:pb-2"
+              >
+                <div
+                  className="flex flex-1 lg:flex-initial items-center gap-1"
+                  role="toolbar"
+                  aria-label="Ferramentas de desenho"
+                >
+                  {primaryDesktopTools.map((item) => {
+                    const active = activeTool === item.id;
+                    const mobileVisible = MOBILE_PRIMARY_TOOL_IDS.has(item.id);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={active}
+                        title={item.label}
+                        aria-label={item.label}
+                        onClick={() => {
+                          setActiveTool(item.id);
+                          setMoreToolsOpen(false);
+                        }}
+                        className={`${
+                          mobileVisible
+                            ? "inline-flex flex-1 lg:flex-none"
+                            : "hidden lg:inline-flex"
+                        } min-h-[42px] lg:min-h-[34px] items-center justify-center gap-1.5 rounded-[var(--radius-sm)] px-2 lg:px-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? "bg-[var(--color-primary)] text-[var(--color-primary-foreground)] font-semibold"
+                            : "bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+                        }`}
+                      >
+                        <span className="hidden sm:inline-flex shrink-0">{item.icon}</span>
+                        <span>{item.shortLabel}</span>
+                      </button>
+                    );
+                  })}
+
+                  {/* Botão Mais: agrupa as 4 ferramentas complementares (e extras no celular) + espessura + visibilidade */}
+                  <div className="relative flex-1 lg:flex-none">
+                    <button
+                      type="button"
+                      aria-expanded={moreToolsOpen}
+                      aria-haspopup="menu"
+                      onClick={() => {
+                        setMoreToolsOpen((v) => !v);
+                        setColorPickerOpen(false);
+                      }}
+                      className={`inline-flex w-full lg:w-auto min-h-[42px] lg:min-h-[34px] items-center justify-center gap-1 rounded-[var(--radius-sm)] border px-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                        activeToolInExtraDesktop || moreToolsOpen
+                          ? "border-[var(--color-primary-text)] bg-[var(--color-primary-soft)] text-[var(--color-primary-text)]"
+                          : activeToolInExtraMobile
+                            ? "border-[var(--color-primary-text)] lg:border-[var(--color-border-subtle)] bg-[var(--color-primary-soft)] lg:bg-transparent text-[var(--color-primary-text)] lg:text-[var(--color-text-secondary)]"
+                            : "border-[var(--color-border-subtle)] bg-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                      }`}
+                    >
+                      <span>Mais</span>
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+
+                    {moreToolsOpen && (
+                      <div
+                        role="menu"
+                        aria-label="Mais ferramentas de desenho"
+                        className="absolute right-0 lg:left-0 lg:right-auto bottom-full mb-2 lg:bottom-auto lg:top-full lg:mt-2 z-[var(--z-dropdown)] w-[268px] rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-elevated)] p-3 shadow-[var(--shadow-lg)] flex flex-col gap-3"
+                      >
+                        <div className="flex flex-col gap-1">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
+                            Ferramentas adicionais
+                          </span>
+                          <div className="grid grid-cols-2 gap-1">
+                            {TOOL_ITEMS.filter(
+                              (t) => !MOBILE_PRIMARY_TOOL_IDS.has(t.id)
+                            ).map((item) => {
+                              const active = activeTool === item.id;
+                              const isDesktopOnlyHidden = DESKTOP_PRIMARY_TOOL_IDS.has(
+                                item.id
+                              );
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  role="menuitemradio"
+                                  aria-label={item.label}
+                                  aria-checked={active}
+                                  onClick={() => {
+                                    setActiveTool(item.id);
+                                    setMoreToolsOpen(false);
+                                  }}
+                                  className={`${
+                                    isDesktopOnlyHidden ? "flex lg:hidden" : "flex"
+                                  } min-h-[38px] items-center gap-1.5 rounded-[var(--radius-sm)] px-2 text-xs font-medium cursor-pointer ${
+                                    active
+                                      ? "bg-[var(--color-primary)] text-[var(--color-primary-foreground)]"
+                                      : "text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]"
+                                  }`}
+                                >
+                                  {item.icon}
+                                  <span className="truncate">{item.shortLabel}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Cor e desfazer/refazer no menu mobile */}
+                        <div className="flex lg:hidden flex-col gap-2 border-t border-[var(--color-border-subtle)] pt-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[10px] uppercase text-[var(--color-text-muted)]">
+                              Cor
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {COLOR_SWATCHES.map((sw) => (
+                                <button
+                                  key={sw.hex}
+                                  type="button"
+                                  aria-label={sw.label}
+                                  onClick={() => {
+                                    setActiveColor(sw.hex);
+                                    if (selectedAnnotation) {
+                                      updateSelectedAnnotation({ color: sw.hex });
+                                    }
+                                  }}
+                                  className={`h-6 w-6 rounded-full border-2 cursor-pointer ${
+                                    activeColor === sw.hex
+                                      ? "border-[var(--color-text-primary)] scale-110"
+                                      : "border-transparent"
+                                  }`}
+                                  style={{ backgroundColor: sw.hex }}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={undoStack.past.length === 0}
+                              leftIcon={<Undo2 className="h-3.5 w-3.5" />}
+                              onClick={() => {
+                                handleUndo();
+                                setMoreToolsOpen(false);
+                              }}
+                            >
+                              Desfazer
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={undoStack.future.length === 0}
+                              leftIcon={<Redo2 className="h-3.5 w-3.5" />}
+                              onClick={() => {
+                                handleRedo();
+                                setMoreToolsOpen(false);
+                              }}
+                            >
+                              Refazer
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Espessura e visibilidade */}
+                        <div className="flex items-center justify-between gap-2 border-t border-[var(--color-border-subtle)] pt-2">
+                          <select
+                            aria-label="Espessura do traço"
+                            value={activeStrokeWidth}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              setActiveStrokeWidth(val);
+                              if (selectedAnnotation) {
+                                updateSelectedAnnotation({ stroke_width: val });
+                              }
+                            }}
+                            className="min-h-[34px] flex-1 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 font-mono text-xs text-[var(--color-text-primary)]"
+                          >
+                            <option value={2}>Fino (2px)</option>
+                            <option value={3}>Médio (3px)</option>
+                            <option value={5}>Forte (5px)</option>
+                            <option value={7}>Destaque (7px)</option>
+                          </select>
+                          <button
+                            type="button"
+                            aria-pressed={!showAnnotations}
+                            aria-label={
+                              showAnnotations ? "Ocultar desenhos" : "Mostrar desenhos"
+                            }
+                            onClick={() => setShowAnnotations((v) => !v)}
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                          >
+                            {showAnnotations ? (
+                              <Eye className="h-3.5 w-3.5" />
+                            ) : (
+                              <EyeOff className="h-3.5 w-3.5" />
+                            )}
+                            <span>{showAnnotations ? "Visível" : "Oculto"}</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Controles direitos no desktop: cor ativa + desfazer/refazer + recolher painel */}
+                <div className="hidden lg:flex items-center gap-1.5 shrink-0">
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-label="Cor do desenho"
+                      aria-expanded={colorPickerOpen}
+                      onClick={() => {
+                        setColorPickerOpen((v) => !v);
+                        setMoreToolsOpen(false);
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] hover:bg-[var(--color-bg-subtle)] cursor-pointer"
+                    >
+                      <span
+                        className="h-4 w-4 rounded-full border border-[var(--color-border-strong)]"
+                        style={{ backgroundColor: activeColor }}
+                      />
+                    </button>
+                    {colorPickerOpen && (
+                      <div
+                        role="group"
+                        aria-label="Escolher cor do desenho"
+                        className="absolute right-0 top-full mt-2 z-[var(--z-dropdown)] flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface-elevated)] p-2 shadow-[var(--shadow-lg)]"
+                      >
+                        {COLOR_SWATCHES.map((sw) => (
+                          <button
+                            key={sw.hex}
+                            type="button"
+                            aria-label={sw.label}
+                            aria-pressed={activeColor === sw.hex}
+                            onClick={() => {
+                              setActiveColor(sw.hex);
+                              if (selectedAnnotation) {
+                                updateSelectedAnnotation({ color: sw.hex });
+                              }
+                              setColorPickerOpen(false);
+                            }}
+                            className={`h-6 w-6 rounded-full border-2 cursor-pointer ${
+                              activeColor === sw.hex
+                                ? "border-[var(--color-text-primary)] scale-110"
+                                : "border-[var(--color-border-subtle)]"
+                            }`}
+                            style={{ backgroundColor: sw.hex }}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-label="Desfazer desenho"
+                    disabled={undoStack.past.length === 0}
+                    onClick={handleUndo}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Undo2 className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label="Refazer desenho"
+                    disabled={undoStack.future.length === 0}
+                    onClick={handleRedo}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <Redo2 className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label={
+                      panelOpen ? "Recolher painel lateral" : "Abrir painel lateral"
+                    }
+                    onClick={() => setPanelOpen((v) => !v)}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                  >
+                    {panelOpen ? (
+                      <PanelRightClose className="h-4 w-4" />
+                    ) : (
+                      <PanelRightOpen className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </section>
+
+              {/* Superfície de vídeo dominante na proporção original + SVG nos pixels úteis */}
               <div
                 ref={stageContainerRef}
-                className="relative aspect-video w-full overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-default)] bg-black shadow-[var(--shadow-lg)]"
+                data-ginga-media=""
+                className="order-1 lg:order-2 relative aspect-video w-full lg:max-h-[calc(100dvh-258px)] overflow-hidden rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[#0A0C0B]"
               >
                 <video
                   ref={videoRef}
@@ -1663,32 +1880,44 @@ export function VisionWorkspace({
                 />
 
                 {isFrozen && (
-                  <div className="pointer-events-none absolute top-2.5 left-2.5 rounded-full border border-[#00D1FF]/45 bg-[#0B0E14]/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#00D1FF]">
+                  <div className="pointer-events-none absolute top-2.5 left-2.5 rounded-[var(--radius-xs)] border border-white/15 bg-[#10110F]/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-[#F4F1E8]">
                     MOMENTO CONGELADO · {formatTimecode(currentTimeMs)}
                   </div>
                 )}
               </div>
 
-              {/* Barra de reprodução e linha do tempo com marcadores de momentos logo abaixo do vídeo */}
-              <div className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3.5 py-2.5">
-                {/* Timeline + marcadores clicáveis */}
-                <div className="relative flex flex-col gap-1">
-                  <div className="relative flex items-center">
-                    <input
-                      type="range"
-                      min={0}
-                      max={Math.max(1, clip.durationMs)}
-                      step={10}
-                      value={Math.min(clip.durationMs, currentTimeMs)}
-                      aria-label="Linha do tempo do vídeo"
-                      onChange={(e) => handleSeekMs(Number(e.target.value))}
-                      className="h-2 w-full cursor-pointer accent-[#2F6BFF]"
+              {/* Linha do tempo acoplada diretamente ao vídeo + transporte compacto */}
+              <div className="order-2 lg:order-3 flex flex-col gap-1.5 pt-0.5">
+                {/* Barra de progresso limpa com marcadores de momentos salvos alinhados */}
+                <div className="relative flex h-6 items-center">
+                  <div className="pointer-events-none relative h-[3px] w-full rounded-full bg-[var(--color-border-subtle)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--color-primary)]"
+                      style={{ width: `${progressPct}%` }}
                     />
                   </div>
-
-                  {/* Marcadores dos momentos salvos */}
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(1, clip.durationMs)}
+                    step={10}
+                    value={Math.min(clip.durationMs, currentTimeMs)}
+                    aria-label="Linha do tempo do vídeo"
+                    onChange={(e) => handleSeekMs(Number(e.target.value))}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  />
+                  {/* Indicador atual (ponto sólido) */}
+                  <span
+                    aria-hidden="true"
+                    style={{ left: `${progressPct}%` }}
+                    className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--color-primary)] ring-2 ring-[var(--color-bg-canvas)]"
+                  />
+                  {/* Marcadores de momentos salvos (círculos vazados) */}
                   {moments.length > 0 && clip.durationMs > 0 && (
-                    <div className="relative h-3 w-full" aria-label="Marcadores de momentos salvos">
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      aria-label="Marcadores de momentos salvos"
+                    >
                       {moments.map((m) => {
                         const pct = Math.max(
                           0,
@@ -1703,8 +1932,10 @@ export function VisionWorkspace({
                             aria-label={`Ir para momento salvo: ${m.title}`}
                             onClick={() => handleRestoreMoment(m)}
                             style={{ left: `${pct}%` }}
-                            className={`absolute top-0 -translate-x-1/2 h-3 w-3 rounded-full border-2 border-[#0B0E14] cursor-pointer transition-transform hover:scale-125 ${
-                              isActive ? "bg-[#00D1FF]" : "bg-[#2F6BFF]"
+                            className={`pointer-events-auto absolute top-1/2 -translate-x-1/2 -translate-y-1/2 h-3.5 w-3.5 rounded-full border-2 cursor-pointer transition-transform hover:scale-125 ${
+                              isActive
+                                ? "border-[var(--color-primary-text)] bg-[var(--color-primary)]"
+                                : "border-[var(--color-primary-text)] bg-[var(--color-bg-canvas)]"
                             }`}
                           />
                         );
@@ -1713,64 +1944,66 @@ export function VisionWorkspace({
                   )}
                 </div>
 
-                {/* Controles principais (toque >= 44px no celular) */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Button
-                      variant={isPlaying ? "secondary" : "primary"}
-                      size="sm"
-                      className="min-h-[44px] sm:min-h-[36px]"
-                      leftIcon={
-                        isPlaying ? (
-                          <Pause className="h-4 w-4" />
-                        ) : (
-                          <Play className="h-4 w-4" />
-                        )
-                      }
-                      onClick={handleTogglePlay}
-                    >
-                      {isPlaying ? "Pausar" : "Reproduzir"}
-                    </Button>
+                {/* Controles principais de transporte (única linha limpa) */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--color-text-primary)] tabular-nums">
+                    {formatTimecode(currentTimeMs)}
+                  </span>
 
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       aria-label="Retroceder um quadro"
                       onClick={() => handleStepFrame(-1)}
-                      className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)] cursor-pointer"
+                      className="inline-flex min-h-[40px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)] cursor-pointer"
                     >
-                      <ChevronLeft className="h-4 w-4" />
+                      <SkipBack className="h-4 w-4" aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label={isPlaying ? "Pausar" : "Reproduzir"}
+                      onClick={handleTogglePlay}
+                      className="inline-flex min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:px-3 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--color-text-primary)] text-[var(--color-bg-canvas)] hover:opacity-90 text-xs font-semibold cursor-pointer transition-opacity"
+                    >
+                      {isPlaying ? (
+                        <Pause className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                      )}
+                      <span className="hidden xl:inline">
+                        {isPlaying ? "Pausar" : "Reproduzir"}
+                      </span>
                     </button>
 
                     <button
                       type="button"
                       aria-label="Avançar um quadro"
                       onClick={() => handleStepFrame(1)}
-                      className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)] cursor-pointer"
+                      className="inline-flex min-h-[40px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)] cursor-pointer"
                     >
-                      <ChevronRight className="h-4 w-4" />
+                      <SkipForward className="h-4 w-4" aria-hidden="true" />
                     </button>
 
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="min-h-[44px] sm:min-h-[36px]"
-                      leftIcon={<Snowflake className="h-3.5 w-3.5 text-[#00D1FF]" />}
+                    <button
+                      type="button"
                       onClick={handleFreezeMoment}
+                      className="inline-flex min-h-[40px] sm:min-h-[34px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] px-2.5 text-xs font-medium text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text-primary)] cursor-pointer"
                     >
-                      Congelar momento
-                    </Button>
+                      <Snowflake
+                        className="h-3.5 w-3.5 text-[var(--color-primary-text)]"
+                        aria-hidden="true"
+                      />
+                      <span className="hidden sm:inline">Congelar momento</span>
+                      <span className="sm:hidden sr-only">Congelar momento</span>
+                    </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs text-[var(--color-text-primary)] tabular-nums">
-                      {formatTimecode(currentTimeMs)} /{" "}
-                      {formatTimecode(clip.durationMs)}
-                    </span>
-
+                  <div className="flex items-center gap-2">
                     <div
                       role="group"
                       aria-label="Velocidade de reprodução"
-                      className="inline-flex rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-0.5"
+                      className="hidden sm:inline-flex items-center gap-0.5 border-r border-[var(--color-border-subtle)] pr-2"
                     >
                       {([0.25, 0.5, 1] as const).map((r) => (
                         <button
@@ -1778,10 +2011,10 @@ export function VisionWorkspace({
                           type="button"
                           aria-pressed={playbackRate === r}
                           onClick={() => handleChangeSpeed(r)}
-                          className={`min-h-[36px] sm:min-h-[28px] px-2 rounded font-mono text-[11px] cursor-pointer ${
+                          className={`min-h-[28px] px-1.5 rounded font-mono text-[11px] cursor-pointer ${
                             playbackRate === r
-                              ? "bg-[#2F6BFF] text-white font-semibold"
-                              : "text-[var(--color-text-secondary)] hover:text-white"
+                              ? "text-[var(--color-primary-text)] font-bold underline underline-offset-4"
+                              : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
                           }`}
                         >
                           {String(r).replace(".", ",")}×
@@ -1789,20 +2022,24 @@ export function VisionWorkspace({
                       ))}
                     </div>
 
+                    <span className="font-mono text-xs text-[var(--color-text-muted)] tabular-nums">
+                      {formatTimecode(clip.durationMs)}
+                    </span>
+
                     <button
                       type="button"
                       aria-label="Tela cheia"
                       onClick={handleFullscreen}
-                      className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+                      className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)] cursor-pointer"
                     >
-                      <Maximize2 className="h-4 w-4" />
+                      <Maximize2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                {/* Linha técnica de precisão temporal e plano de câmera */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border-subtle)] pt-1.5 font-mono text-[10px] text-[var(--color-text-muted)]">
-                  <span>
+                {/* Linha técnica de precisão temporal e plano de câmera (obrigatório distinguir índice confirmado vs aproximado) */}
+                <div className="flex items-center justify-between gap-2 pt-0.5 font-mono text-[10px] text-[var(--color-text-muted)]">
+                  <span className="truncate">
                     {clip.width}×{clip.height} ·{" "}
                     {confirmedFrameIndex !== null
                       ? `Quadro #${confirmedFrameIndex} (MP4 CFR ${clip.timingProbe.confirmedFps} fps)`
@@ -1810,18 +2047,24 @@ export function VisionWorkspace({
                         ? "Tempo real de quadro (VFR/índice não confirmado)"
                         : "Precisão aproximada (FPS variável ou não indexado)"}
                   </span>
-                  <span>
-                    Plano: <strong className="text-[var(--color-text-secondary)]">{activeCameraShotId}</strong> ·{" "}
+                  <span className="shrink-0">
+                    <span className="hidden sm:inline">
+                      Plano:{" "}
+                      <strong className="text-[var(--color-text-secondary)]">
+                        {activeCameraShotId}
+                      </strong>{" "}
+                      ·{" "}
+                    </span>
                     {visibleAnnotations.length} desenho(s) visíveis
                   </span>
                 </div>
               </div>
 
-              {/* Editor rápido da anotação selecionada (rótulo, intervalo explícito e apagar) */}
-              {selectedAnnotation && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[#2F6BFF]/60 bg-[var(--color-bg-surface)] px-3 py-2 text-xs">
+              {/* Editor rápido da anotação selecionada (exibido no modo Selecionar para não empurrar o momento ao desenhar) */}
+              {selectedAnnotation && activeTool === "select" && (
+                <div className="order-4 flex flex-wrap items-center justify-between gap-2 border-l-2 border-[var(--color-primary)] bg-[var(--color-bg-surface)] px-3 py-2 text-xs">
                   <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
-                    <span className="font-mono text-[10px] uppercase text-[#60A5FA]">
+                    <span className="font-mono text-[10px] uppercase text-[var(--color-primary-text)]">
                       Selecionado ({selectedAnnotation.kind})
                     </span>
                     <input
@@ -1832,7 +2075,7 @@ export function VisionWorkspace({
                       onChange={(e) =>
                         updateSelectedAnnotation({ label: e.target.value })
                       }
-                      className="min-h-[36px] flex-1 min-w-[140px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-white"
+                      className="min-h-[36px] flex-1 min-w-[140px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-primary)]"
                     />
                     <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--color-text-secondary)] cursor-pointer">
                       <input
@@ -1851,7 +2094,7 @@ export function VisionWorkspace({
                               : null,
                           })
                         }
-                        className="accent-[#2F6BFF]"
+                        className="accent-[var(--color-primary)]"
                       />
                       <span>Intervalo explícito (±1,5s no plano)</span>
                     </label>
@@ -1873,48 +2116,67 @@ export function VisionWorkspace({
               )}
             </div>
 
-            {/* Painel recolhível de Momentos e Assistência Local */}
+            {/* Painel lateral editorial (328px desktop; bloco compacto + sheet no celular) */}
             {panelOpen && (
               <aside
                 aria-label="Painel de momentos e assistência local"
-                className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3.5"
+                className="flex flex-col gap-3 lg:pl-6"
               >
-                <div className="grid grid-cols-2 gap-1 rounded-[var(--radius-md)] bg-[var(--color-bg-canvas)] p-1">
+                {/* Abas sublinhadas Momentos | Assistência IA (desktop e mobile) */}
+                <div className="flex items-center gap-5 border-b border-[var(--color-border-subtle)]">
                   <button
                     type="button"
                     aria-pressed={sideTab === "moments"}
                     onClick={() => setSideTab("moments")}
-                    className={`min-h-[38px] rounded-[6px] text-xs font-semibold cursor-pointer ${
+                    className={`relative min-h-[38px] pb-2 text-xs font-semibold transition-colors cursor-pointer ${
                       sideTab === "moments"
-                        ? "bg-[#2F6BFF] text-white"
-                        : "text-[var(--color-text-secondary)] hover:text-white"
+                        ? "text-[var(--color-text-primary)]"
+                        : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
                     }`}
                   >
-                    Momentos ({moments.length})
+                    Momentos{moments.length > 0 ? ` (${moments.length})` : ""}
+                    {sideTab === "moments" && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--color-primary-text)]"
+                      />
+                    )}
                   </button>
                   <button
                     type="button"
                     aria-pressed={sideTab === "assist"}
                     onClick={() => setSideTab("assist")}
-                    className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[6px] text-xs font-semibold cursor-pointer ${
+                    className={`relative inline-flex min-h-[38px] items-center gap-1.5 pb-2 text-xs font-semibold transition-colors cursor-pointer ${
                       sideTab === "assist"
-                        ? "bg-[#2F6BFF] text-white"
-                        : "text-[var(--color-text-secondary)] hover:text-white"
+                        ? "text-[var(--color-text-primary)]"
+                        : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
                     }`}
                   >
                     <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Assistência IA</span>
+                    {sideTab === "assist" && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--color-primary-text)]"
+                      />
+                    )}
                   </button>
                 </div>
 
                 <div className={sideTab === "moments" ? "flex flex-col gap-3" : "hidden"}>
-                    {/* Formulário rápido para salvar momento congelado */}
-                    <div className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#60A5FA]">
-                          {activeMomentId ? "Editando momento" : "Novo momento"} ·{" "}
+                  {/* Bloco de momento atual */}
+                  <div className="flex flex-col gap-2.5">
+                    <div className="flex items-end justify-between gap-2">
+                      <div>
+                        <span className="font-mono text-[10px] uppercase tracking-[0.09em] text-[var(--color-text-muted)] block">
+                          {activeMomentId ? "Editando momento" : "Quadro pausado"}
+                        </span>
+                        <span className="ginga-condensed text-[2.35rem] lg:text-[2.65rem] font-bold leading-[0.95] tabular-nums text-[var(--color-text-primary)]">
                           {formatTimecode(currentTimeMs)}
                         </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
                         {activeMomentId && (
                           <button
                             type="button"
@@ -1927,120 +2189,190 @@ export function VisionWorkspace({
                               setAssistedReviewed([]);
                               setCorrectionHistory2d([]);
                             }}
-                            className="text-[11px] text-[#60A5FA] hover:underline cursor-pointer"
+                            className="text-xs font-medium text-[var(--color-primary-text)] hover:underline cursor-pointer"
                           >
                             + Novo
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => setMobileNoteSheetOpen(true)}
+                          className="lg:hidden inline-flex min-h-[36px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border-default)] px-2.5 text-xs font-medium text-[var(--color-text-primary)] cursor-pointer"
+                        >
+                          <Pencil className="h-3 w-3" aria-hidden="true" />
+                          <span>Editar nota</span>
+                        </button>
                       </div>
-
-                      <input
-                        type="text"
-                        aria-label="Título do momento"
-                        value={momentTitle}
-                        onChange={(e) => setMomentTitle(e.target.value)}
-                        placeholder={`Lance em ${formatTimecode(currentTimeMs)}`}
-                        className="min-h-[40px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 text-xs text-white placeholder:text-[var(--color-text-muted)]"
-                      />
-
-                      <textarea
-                        rows={2}
-                        aria-label="Nota tática do momento"
-                        value={momentNote}
-                        onChange={(e) => setMomentNote(e.target.value)}
-                        placeholder="Observação tática (ex.: linha alta exposta na transição)..."
-                        className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-2.5 py-2 text-xs text-white placeholder:text-[var(--color-text-muted)]"
-                      />
-
-                      <Button
-                        variant="primary"
-                        size="md"
-                        fullWidth
-                        leftIcon={<Save className="h-4 w-4" />}
-                        onClick={() => void handleSaveMoment()}
-                      >
-                        Salvar momento ({annotations.length} desenho
-                        {annotations.length === 1 ? "" : "s"})
-                      </Button>
                     </div>
 
-                    {/* Lista de momentos salvos */}
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--color-text-muted)]">
-                          Momentos salvos neste clipe
-                        </span>
-                        {moments.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => void handleDeleteSavedSession(clip.clipId)}
-                            className="text-[11px] text-[var(--color-text-muted)] hover:text-[#FCA5A5] cursor-pointer"
-                          >
-                            Excluir análise
-                          </button>
-                        )}
-                      </div>
+                    {/* Prévia editorial compacta no celular (campos completos abrem no BottomSheet respeitando teclado virtual) */}
+                    <div className="flex lg:hidden flex-col gap-0.5">
+                      <p className="ginga-condensed text-xl font-bold uppercase leading-tight text-[var(--color-text-primary)] truncate">
+                        {momentTitle.trim() || `Lance em ${formatTimecode(currentTimeMs)}`}
+                      </p>
+                      <p className="text-xs text-[var(--color-text-secondary)] line-clamp-1">
+                        {momentNote.trim() ||
+                          "Toque em Editar nota para registrar uma leitura tática."}
+                      </p>
+                    </div>
 
-                      {moments.length === 0 ? (
-                        <p className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border-subtle)] p-3 text-xs text-[var(--color-text-secondary)]">
-                          Congele um instante, faça seus desenhos e clique em{" "}
-                          <strong>Salvar momento</strong>.
-                        </p>
-                      ) : (
-                        <ul className="flex flex-col gap-1.5 max-h-[340px] overflow-y-auto">
-                          {moments.map((m) => {
-                            const active = activeMomentId === m.moment_id;
-                            return (
-                              <li
-                                key={m.moment_id}
-                                className={`flex items-start justify-between gap-2 rounded-[var(--radius-md)] border p-2.5 transition-colors ${
-                                  active
-                                    ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.14)]"
-                                    : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]"
-                                }`}
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => handleRestoreMoment(m)}
-                                  className="min-w-0 flex-1 text-left cursor-pointer"
-                                >
-                                  <div className="flex items-center gap-1.5">
-                                    <BookmarkPlus
-                                      className="h-3.5 w-3.5 text-[#60A5FA] shrink-0"
-                                      aria-hidden="true"
-                                    />
-                                    <span className="truncate text-xs font-semibold text-white">
-                                      {m.title}
-                                    </span>
-                                  </div>
-                                  <p className="mt-0.5 font-mono text-[10px] text-[var(--color-text-muted)]">
-                                    {formatTimecode(m.timestamp_ms)} ·{" "}
-                                    {m.annotations.length} desenho(s)
-                                    {m.assisted_reviewed.length > 0
-                                      ? ` · ${m.assisted_reviewed.length} det.`
-                                      : ""}
-                                  </p>
-                                  {m.note && (
-                                    <p className="mt-1 text-[11px] text-[var(--color-text-secondary)] line-clamp-2">
-                                      {m.note}
-                                    </p>
-                                  )}
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label={`Remover momento ${m.title}`}
-                                  onClick={() => void handleDeleteMoment(m.moment_id)}
-                                  className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[#FCA5A5] cursor-pointer"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
+                    {/* Campos completos no desktop */}
+                    <div className="hidden lg:flex flex-col gap-2">
+                      <label className="flex flex-col gap-1">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
+                          Título
+                        </span>
+                        <input
+                          type="text"
+                          aria-label="Título do momento"
+                          value={momentTitle}
+                          onChange={(e) => setMomentTitle(e.target.value)}
+                          placeholder={`Lance em ${formatTimecode(currentTimeMs)}`}
+                          className="min-h-[40px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] outline-none"
+                        />
+                      </label>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
+                          Nota
+                        </span>
+                        <textarea
+                          rows={3}
+                          aria-label="Nota tática do momento"
+                          value={momentNote}
+                          onChange={(e) => setMomentNote(e.target.value)}
+                          placeholder="Observação tática (ex.: o 7 recebe de frente e o 10 apoia por dentro)..."
+                          className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-primary)] outline-none"
+                        />
+                      </label>
+                    </div>
+
+                    <Button
+                      variant="primary"
+                      size="md"
+                      fullWidth
+                      leftIcon={<Save className="h-4 w-4" />}
+                      onClick={() => void handleSaveMoment()}
+                    >
+                      Salvar momento ({annotations.length} desenho
+                      {annotations.length === 1 ? "" : "s"})
+                    </Button>
+                  </div>
+
+                  {/* Lista enxuta de momentos salvos separada por filete fino */}
+                  <div className="flex flex-col gap-2 border-t border-[var(--color-border-subtle)] pt-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.09em] text-[var(--color-text-muted)]">
+                        Salvos neste clipe
+                      </span>
+                      {moments.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteSavedSession(clip.clipId)}
+                          className="text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-error)] cursor-pointer"
+                        >
+                          Excluir análise
+                        </button>
                       )}
                     </div>
+
+                    {moments.length === 0 ? (
+                      <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
+                        Congele um instante, faça seus desenhos e salve para voltar a este
+                        momento com um toque.
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-[var(--color-border-subtle)] max-h-[260px] overflow-y-auto">
+                        {moments.map((m) => {
+                          const active = activeMomentId === m.moment_id;
+                          return (
+                            <li
+                              key={m.moment_id}
+                              className={`flex items-center justify-between gap-2 py-2 pl-2 border-l-2 transition-colors ${
+                                active
+                                  ? "border-l-[var(--color-primary-text)] bg-[var(--color-primary-soft)]"
+                                  : "border-l-transparent"
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => handleRestoreMoment(m)}
+                                className="min-w-0 flex-1 text-left cursor-pointer"
+                              >
+                                <div className="flex items-baseline gap-2.5">
+                                  <span className="font-mono text-xs font-semibold tabular-nums text-[var(--color-primary-text)] shrink-0">
+                                    {formatTimecode(m.timestamp_ms)}
+                                  </span>
+                                  <span className="truncate text-xs font-semibold text-[var(--color-text-primary)]">
+                                    {m.title}
+                                  </span>
+                                </div>
+                                <p className="mt-0.5 font-mono text-[10px] text-[var(--color-text-muted)]">
+                                  {m.annotations.length} desenho(s)
+                                  {m.assisted_reviewed.length > 0
+                                    ? ` · ${m.assisted_reviewed.length} det.`
+                                    : ""}
+                                </p>
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Remover momento ${m.title}`}
+                                onClick={() => void handleDeleteMoment(m.moment_id)}
+                                className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-error)] cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
                   </div>
+                </div>
+
+                {/* BottomSheet mobile para editar título e nota respeitando teclado virtual */}
+                <BottomSheet
+                  open={mobileNoteSheetOpen}
+                  onClose={() => setMobileNoteSheetOpen(false)}
+                  title={`Nota do momento · ${formatTimecode(currentTimeMs)}`}
+                >
+                  {mobileNoteSheetOpen && (
+                    <div className="flex flex-col gap-3">
+                      <label className="flex flex-col gap-1">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
+                          Título
+                        </span>
+                        <input
+                          type="text"
+                          value={momentTitle}
+                          onChange={(e) => setMomentTitle(e.target.value)}
+                          placeholder={`Lance em ${formatTimecode(currentTimeMs)}`}
+                          className="min-h-[44px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] px-3 text-sm text-[var(--color-text-primary)]"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
+                          Nota tática
+                        </span>
+                        <textarea
+                          rows={4}
+                          value={momentNote}
+                          onChange={(e) => setMomentNote(e.target.value)}
+                          placeholder="Observação tática sobre o lance..."
+                          className="w-full rounded-[var(--radius-sm)] border border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] px-3 py-2 text-sm text-[var(--color-text-primary)]"
+                        />
+                      </label>
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        fullWidth
+                        onClick={() => setMobileNoteSheetOpen(false)}
+                      >
+                        Concluir edição
+                      </Button>
+                    </div>
+                  )}
+                </BottomSheet>
 
                 <div className={sideTab === "assist" ? "block" : "hidden"}>
                   {renderAssistancePanel ? (
@@ -2127,7 +2459,7 @@ export function VisionWorkspace({
                           onClick={() => setActiveTeamId(t.id)}
                           className={`min-h-[32px] rounded px-2 text-[11px] border cursor-pointer ${
                             activeTeamId === t.id
-                              ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.2)] text-white"
+                              ? "border-[var(--color-primary-text)] bg-[var(--color-primary-soft)] text-[var(--color-text-primary)]"
                               : "border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]"
                           }`}
                         >

@@ -1,6 +1,6 @@
 /* ==========================================================================
    GINGA — Capa Fotográfica da Home (Fase 7 v2)
-   Tema claro editorial isolado sob [data-ginga-home], com transição limpa
+   Tema editorial compartilhado, com transição limpa
    para a seção final #10110F (#arquibancada), histórico e rodapé.
    ========================================================================== */
 
@@ -703,7 +703,7 @@
   width: clamp(74px, 12cqh, 102px);
   height: clamp(74px, 12cqh, 102px);
   pointer-events: none;
-  color: var(--cover-blue);
+  color: #124cf0;
   filter: drop-shadow(0 6px 14px rgba(18, 76, 240, 0.22));
 }
 
@@ -780,8 +780,8 @@
   width: clamp(34px, 4.4cqh, 42px);
   height: clamp(34px, 4.4cqh, 42px);
   border-radius: 9999px;
-  background-color: var(--cover-blue);
-  color: #ffffff;
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
   flex-shrink: 0;
   transition:
     background-color var(--duration-instant) ease,
@@ -816,7 +816,7 @@
   border-radius: 9999px;
   background-color: var(--cover-paper);
   color: var(--cover-ink);
-  border: 1px solid rgba(18, 20, 18, 0.16);
+  border: 1px solid var(--cover-rule);
   box-shadow: 0 4px 16px rgba(18, 20, 18, 0.14);
   cursor: pointer;
   transition:
@@ -923,7 +923,7 @@
 
   .cover-desktop-arrow:hover {
     border-color: var(--cover-ink);
-    background-color: rgba(18, 20, 18, 0.04);
+    background-color: var(--color-bg-subtle);
   }
 
   .cover-desktop-arrow:active {
@@ -982,7 +982,7 @@
 }
 
 .cover-index-row:hover {
-  background-color: rgba(18, 20, 18, 0.028);
+  background-color: var(--color-bg-subtle);
 }
 
 .cover-index-num {
@@ -1434,8 +1434,8 @@
   margin-top: clamp(22px, 3vw, 32px);
   padding: 0 26px;
   border-radius: 9999px;
-  background-color: var(--cover-paper);
-  color: var(--cover-ink);
+  background-color: var(--cover-dark-ink);
+  color: var(--cover-dark);
   font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
@@ -1548,4 +1548,25 @@
 
 :root[data-reduced-motion="true"] .cover-poster-slot[data-rewinding="true"] {
   animation: none !important;
+}
+
+
+/* Espaço para a ação de tema sem ocultar nenhum dos três destinos. */
+@media (max-width: 1099px) {
+  .cover-topbar-inner { grid-template-columns: auto 1fr auto; gap: 6px; }
+  .cover-topbar-actions { gap: 2px; }
+  .cover-lab-link { display: none; }
+}
+@media (max-width: 480px) {
+  .cover-topbar { padding-inline: 10px; }
+  .cover-nav { gap: 8px; }
+  .cover-nav-link { padding-inline: 0; font-size: 12px; }
+  .cover-topbar-actions { gap: 0; }
+}
+@media (max-width: 379px) {
+  .cover-topbar-inner { grid-template-columns: 1fr auto; gap: 0; }
+  .cover-nav { grid-row: 2; grid-column: 1 / -1; justify-content: space-around; }
+  .cover-topbar-actions { grid-column: 2; grid-row: 1; }
+  .cover-nav-link { font-size: 14px; }
+  .cover-first-fold-body { min-height: calc(100svh - 89px); }
 }

@@ -36,14 +36,14 @@ Centralizado em [`apps/web/src/design-system/motion.ts`](../apps/web/src/design-
 
 ---
 
-## 4. Calibração Editorial, Preferência Local e Orçamento (Fase 7 v2)
+## 4. Calibração Editorial, Preferência Local e Orçamento (Fase 7)
 
 | Camada / Gesto | Curva / Duração Calibrada | Comportamento e Interrupção |
 | :--- | :--- | :--- |
 | **Acomodação editorial (`--ease-cover-settle`)** | `cubic-bezier(0.19, 0.93, 0.24, 1)` | Troca de pôsteres (`560 ms` desktop / `240 ms` mobile), retorno de arraste (`220 ms`), FLIP `Galeria ↔ Índice` (`380 ms`), câmeras 3D (`480–540 ms`). |
-| **Deslocamento / dissolução (`--ease-cover-shift`)** | `cubic-bezier(0.33, 0, 0.12, 1)` | Troca vertical de título (`160–240 ms`), dissolução do quadro congelado Vídeo → Campo 3D (`210 ms`). |
+| **Deslocamento / dissolução (`--ease-cover-shift`)** | `cubic-bezier(0.33, 0, 0.12, 1)` | Troca vertical de título (`160–240 ms`), rolagem vertical mascarada por dígito no placar monumental (`160 ms`), dissolução do quadro congelado Vídeo → Campo 3D (`210 ms`). |
 | **Abertura da capa (desktop)** | `≤ 860 ms` (`1×/sessão`) | Links e `<h1>` presentes desde o 1º quadro; interrompida imediatamente no primeiro gesto; desativada em mobile, touch e movimento reduzido. |
 | **Arraste horizontal na capa** | Limiar `8 px`, `touch-action: pan-y pinch-zoom` | 3 nós DOM estáveis, camadas isoladas (`--drag-x` sem `setState` por pixel), captura tardia, supressão apenas do clique residual e limpeza em `pointercancel`/`blur`/`resize`. |
 | **Seção `#arquibancada` (desktop)** | `130 svh`, `--story-p` via `IntersectionObserver` + RAF único | Escala `0,75 → 1,21` + afastamento lateral até `±50%`, bidirecional e interrompida fora da viewport; estática no mobile (`0 B` de recortes laterais). |
-| **Preferência de movimento reduzido** | `prefers-reduced-motion` + toggle local (`ginga.reduced-motion.v1`) | Sincronizada em CSS (`[data-reduced-motion="true"]`), `<MotionConfig>`, Home, Competições, Playbook (modo passo a passo) e Vision 3D (transições instantâneas). |
+| **Preferência de tema e movimento** | `ginga.theme.v1` + `prefers-reduced-motion` / `ginga.reduced-motion.v1` | Alternância Claro/Escuro independente do movimento e sem remontagem de estado em partidas, vídeos ou aulas. Movimento reduzido sincronizado em CSS (`[data-reduced-motion="true"]`), `<MotionConfig>`, Home, Competições, Playbook (modo passo a passo) e Vision 3D (transições instantâneas). |
 | **Degradação adaptativa com histerese** | [`perfDegradation.ts`](../apps/web/src/lib/perfDegradation.ts) | Ativa apenas durante animações/transições (zero RAF ocioso). Em queda sustentada (`> 33 ms`), reduz movimento periférico na capa e derruba DPR 3D (`1,5 → 1`) + sombras de contato no Vision. |

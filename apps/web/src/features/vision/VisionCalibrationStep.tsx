@@ -244,8 +244,8 @@ export function VisionCalibrationStep({
               onClick={() => setNextRole("fit")}
               className={`min-h-[34px] rounded px-2.5 text-xs font-semibold cursor-pointer ${
                 nextRole === "fit"
-                  ? "bg-[#2F6BFF] text-white"
-                  : "text-[var(--color-text-secondary)] hover:text-white"
+                  ? "bg-[var(--color-primary)] text-white"
+                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >
               Ajuste ({solved.quality.fit_pair_count}/4+)
@@ -257,7 +257,7 @@ export function VisionCalibrationStep({
               className={`min-h-[34px] rounded px-2.5 text-xs font-semibold cursor-pointer ${
                 nextRole === "control"
                   ? "bg-[#10B981] text-[#051B11]"
-                  : "text-[var(--color-text-secondary)] hover:text-white"
+                  : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
               }`}
             >
               Controle indep. ({solved.quality.control_pair_count}/2+)
@@ -266,7 +266,7 @@ export function VisionCalibrationStep({
 
           <span className="text-xs text-[var(--color-text-secondary)]">
             Ativo:{" "}
-            <strong className="text-white">{activeLandmark.label}</strong> (
+            <strong className="text-[var(--color-text-primary)]">{activeLandmark.label}</strong> (
             {activeLandmark.x_m} m, {activeLandmark.y_m} m)
           </span>
         </div>
@@ -298,7 +298,7 @@ export function VisionCalibrationStep({
             aria-label="Desfazer última referência"
             disabled={correspondences.length === 0}
             onClick={handleUndoPoint}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 text-xs text-[var(--color-text-secondary)] hover:text-white disabled:opacity-40 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] disabled:opacity-40 cursor-pointer"
           >
             <Undo2 className="h-3.5 w-3.5" />
             <span>Desfazer</span>
@@ -314,7 +314,7 @@ export function VisionCalibrationStep({
           onClick={() => setMobilePane("frame")}
           className={`min-h-[40px] rounded text-xs font-semibold cursor-pointer ${
             mobilePane === "frame"
-              ? "bg-[#2F6BFF] text-white"
+              ? "bg-[var(--color-primary)] text-white"
               : "text-[var(--color-text-secondary)]"
           }`}
         >
@@ -326,7 +326,7 @@ export function VisionCalibrationStep({
           onClick={() => setMobilePane("pitch")}
           className={`min-h-[40px] rounded text-xs font-semibold cursor-pointer ${
             mobilePane === "pitch"
-              ? "bg-[#2F6BFF] text-white"
+              ? "bg-[var(--color-primary)] text-white"
               : "text-[var(--color-text-secondary)]"
           }`}
         >
@@ -449,10 +449,10 @@ export function VisionCalibrationStep({
 
           {/* Ajuste fino (±1 px) do ponto selecionado */}
           {selectedCorr && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[#2F6BFF]/60 bg-[var(--color-bg-surface)] px-3 py-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-primary-text)]/60 bg-[var(--color-bg-surface)] px-3 py-2 text-xs">
               <div className="flex items-center gap-2">
-                <Crosshair className="h-3.5 w-3.5 text-[#00D1FF]" />
-                <span className="font-semibold text-white">
+                <Crosshair className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                <span className="font-semibold text-[var(--color-text-primary)]">
                   {selectedCorr.label}
                 </span>
                 <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
@@ -464,7 +464,7 @@ export function VisionCalibrationStep({
                   type="button"
                   aria-label="Ajustar 1 pixel para esquerda"
                   onClick={() => handleNudgeSelected(-1, 0)}
-                  className="min-h-[32px] min-w-[32px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-white cursor-pointer"
+                  className="min-h-[32px] min-w-[32px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-[var(--color-text-primary)] cursor-pointer"
                 >
                   ←
                 </button>
@@ -472,7 +472,7 @@ export function VisionCalibrationStep({
                   type="button"
                   aria-label="Ajustar 1 pixel para cima"
                   onClick={() => handleNudgeSelected(0, -1)}
-                  className="min-h-[32px] min-w-[32px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-white cursor-pointer"
+                  className="min-h-[32px] min-w-[32px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-[var(--color-text-primary)] cursor-pointer"
                 >
                   ↑
                 </button>
@@ -480,7 +480,7 @@ export function VisionCalibrationStep({
                   type="button"
                   aria-label="Ajustar 1 pixel para baixo"
                   onClick={() => handleNudgeSelected(0, 1)}
-                  className="min-h-[32px] min-w-[32px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-white cursor-pointer"
+                  className="min-h-[32px] min-w-[32px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-[var(--color-text-primary)] cursor-pointer"
                 >
                   ↓
                 </button>
@@ -488,7 +488,7 @@ export function VisionCalibrationStep({
                   type="button"
                   aria-label="Ajustar 1 pixel para direita"
                   onClick={() => handleNudgeSelected(1, 0)}
-                  className="min-h-[32px] min-w-[32px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-white cursor-pointer"
+                  className="min-h-[32px] min-w-[32px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-[var(--color-text-primary)] cursor-pointer"
                 >
                   →
                 </button>
@@ -496,7 +496,7 @@ export function VisionCalibrationStep({
                   type="button"
                   aria-label="Remover referência selecionada"
                   onClick={() => handleRemovePoint(selectedCorr.correspondence_id)}
-                  className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] text-[#FECACA] cursor-pointer"
+                  className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] text-[var(--color-error)] cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -513,7 +513,7 @@ export function VisionCalibrationStep({
         >
           <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#93C5FD]">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--color-primary-text)]">
                 Modelo de referência 105 × 68 m
               </span>
               <Badge
@@ -546,7 +546,7 @@ export function VisionCalibrationStep({
                   onChange={(e) =>
                     onChangeGoalLabels(e.target.value, rightGoalLabel)
                   }
-                  className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-white"
+                  className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-primary)]"
                 />
               </label>
               <label className="flex flex-col gap-0.5">
@@ -560,7 +560,7 @@ export function VisionCalibrationStep({
                   onChange={(e) =>
                     onChangeGoalLabels(leftGoalLabel, e.target.value)
                   }
-                  className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-white"
+                  className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-primary)]"
                 />
               </label>
             </div>
@@ -630,7 +630,7 @@ export function VisionCalibrationStep({
               aria-label="Selecionar referência do gramado"
               value={selectedLandmarkId}
               onChange={(e) => setSelectedLandmarkId(e.target.value)}
-              className="min-h-[36px] w-full rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-white"
+              className="min-h-[36px] w-full rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-primary)]"
             >
               {PITCH_REFERENCE_LANDMARKS.map((lm) => (
                 <option key={lm.id} value={lm.id}>
@@ -647,7 +647,7 @@ export function VisionCalibrationStep({
                 <p className="text-[10px] text-[var(--color-text-muted)]">
                   Resíduo de ajuste (fit)
                 </p>
-                <p className="mt-0.5 font-semibold text-white">
+                <p className="mt-0.5 font-semibold text-[var(--color-text-primary)]">
                   {solved.quality.fit_median_error_m !== null
                     ? `${solved.quality.fit_median_error_m.toFixed(2)} m med.`
                     : "—"}
@@ -660,7 +660,7 @@ export function VisionCalibrationStep({
                 <p className="text-[10px] text-[var(--color-text-muted)]">
                   Controle independente
                 </p>
-                <p className="mt-0.5 font-semibold text-white">
+                <p className="mt-0.5 font-semibold text-[var(--color-text-primary)]">
                   {solved.quality.control_max_error_m !== null
                     ? `${solved.quality.control_max_error_m.toFixed(2)} m máx.`
                     : "Pendente"}
@@ -675,7 +675,7 @@ export function VisionCalibrationStep({
             {solved.failureReason && (
               <div
                 role="alert"
-                className="flex items-start gap-1.5 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] p-2 text-[11px] text-[#FECACA]"
+                className="flex items-start gap-1.5 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] p-2 text-[11px] text-[var(--color-error)]"
               >
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                 <span>{solved.failureReason}</span>
@@ -685,7 +685,7 @@ export function VisionCalibrationStep({
             {!solved.failureReason && solved.quality.metric_eligibility_reason && (
               <div
                 role="status"
-                className="rounded border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] p-2 text-[11px] text-[#FDE68A]"
+                className="rounded border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] p-2 text-[11px] text-[var(--color-warning)]"
               >
                 {solved.quality.metric_eligibility_reason}
               </div>
@@ -744,11 +744,11 @@ export function VisionCalibrationStep({
                       <button
                         type="button"
                         onClick={() => setSelectedCorrId(c.correspondence_id)}
-                        className="truncate text-left text-[var(--color-text-primary)] hover:text-[#93C5FD] cursor-pointer"
+                        className="truncate text-left text-[var(--color-text-primary)] hover:text-[var(--color-primary-text)] cursor-pointer"
                       >
                         <span
                           className={`mr-1 font-mono text-[10px] ${
-                            c.role === "fit" ? "text-[#60A5FA]" : "text-[#34D399]"
+                            c.role === "fit" ? "text-[var(--color-primary-text)]" : "text-[var(--color-success)]"
                           }`}
                         >
                           [{c.role === "fit" ? "FIT" : "CTRL"}]
@@ -760,7 +760,7 @@ export function VisionCalibrationStep({
                         type="button"
                         aria-label={`Remover ${c.label}`}
                         onClick={() => handleRemovePoint(c.correspondence_id)}
-                        className="text-[var(--color-text-muted)] hover:text-[#FCA5A5] cursor-pointer p-1"
+                        className="text-[var(--color-text-muted)] hover:text-[var(--color-error)] cursor-pointer p-1"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>

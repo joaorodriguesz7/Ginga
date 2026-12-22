@@ -15,7 +15,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-const CDP_HTTP = "http://127.0.0.1:9228";
+const CDP_HTTP = process.env.CDP_HTTP || "http://127.0.0.1:9228";
 const BASE_URL = process.env.BASE_URL || "http://127.0.0.1:3002";
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const CLIP_01 = path.join(REPO_ROOT, "data/processed/clip01_cru_pal_play1.mp4");
@@ -287,7 +287,7 @@ async function main() {
     );
   }
 
-  await clickButtonByText(cdp, "Congelar momento");
+  await clickButtonByText(cdp, "Congelar momento|Congelar quadro");
   await waitForText(cdp, "MOMENTO CONGELADO");
   const vidSvgRect = await cdp.eval(`(() => {
     const el = document.querySelector('svg[data-vision-svg="annotations"]');
@@ -299,10 +299,10 @@ async function main() {
     vidSvgRect.left + vidSvgRect.width * 0.42,
     vidSvgRect.top + vidSvgRect.height * 0.56
   );
-  await waitForText(cdp, "1 desenho\\(s\\) visíveis");
+  await waitForText(cdp, "1 desenho");
 
   // 2. Abrir Modo 02 · Campo 3D -> testar recusa com referências insuficientes (apenas 2 pontos)
-  await clickButtonByText(cdp, "02 · Campo 3D");
+  await clickButtonByText(cdp, "02[\\s\\S]*Campo 3D");
   await waitForText(cdp, "1\\. Referências");
   await sleep(400);
 
@@ -449,28 +449,28 @@ async function main() {
   await cdp.setViewport(1440, 900, false);
   let maxCanvas = 0;
   for (let i = 0; i < 4; i++) {
-    await clickButtonByText(cdp, "01 · Vídeo");
+    await clickButtonByText(cdp, "01[\\s\\S]*Vídeo");
     await sleep(150);
     maxCanvas = Math.max(maxCanvas, await cdp.eval(`document.querySelectorAll("canvas").length`));
-    await clickButtonByText(cdp, "02 · Campo 3D");
+    await clickButtonByText(cdp, "02[\\s\\S]*Campo 3D");
     await sleep(200);
     maxCanvas = Math.max(maxCanvas, await cdp.eval(`document.querySelectorAll("canvas").length`));
-    await clickButtonByText(cdp, "03 · Simulação");
+    await clickButtonByText(cdp, "03[\\s\\S]*Simulação");
     await sleep(200);
     maxCanvas = Math.max(maxCanvas, await cdp.eval(`document.querySelectorAll("canvas").length`));
   }
   report.maxCanvasCountAcrossSwitches = maxCanvas;
 
   // Voltar ao Vídeo e verificar preservação intacta do instante congelado e do desenho manual
-  await clickButtonByText(cdp, "01 · Vídeo");
+  await clickButtonByText(cdp, "01[\\s\\S]*Vídeo");
   await sleep(200);
   report.returnedToVideoIntact = await cdp.eval(
-    `/MOMENTO CONGELADO/i.test(document.body.innerText) && /1 desenho\\(s\\) visíveis/i.test(document.body.innerText)`
+    `/MOMENTO CONGELADO/i.test(document.body.innerText) && /1 desenho/i.test(document.body.innerText)`
   );
 
   // 8. Validar fallback explícito sem WebGL
   await cdp.eval(`window.__GINGA_DISABLE_WEBGL__ = true;`);
-  await clickButtonByText(cdp, "03 · Simulação");
+  await clickButtonByText(cdp, "03[\\s\\S]*Simulação");
   await sleep(300);
   report.fallback2dNoWebGLOk = await cdp.eval(`(() => {
     const el = document.querySelector('[data-vision-field-view="fallback-2d"]');

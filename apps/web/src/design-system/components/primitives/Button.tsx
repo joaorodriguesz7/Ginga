@@ -15,7 +15,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-[var(--color-primary)] text-[var(--color-primary-foreground)] border border-transparent hover:bg-[var(--color-primary-hover)] active:bg-[var(--color-primary-pressed)] shadow-[0_1px_0_rgba(255,255,255,0.16)_inset,0_6px_18px_rgba(47,107,255,0.28)]",
+    "bg-[var(--color-primary)] text-[var(--color-primary-foreground)] border border-transparent hover:bg-[var(--color-primary-hover)] active:bg-[var(--color-primary-pressed)] shadow-[var(--shadow-sm)]",
   secondary:
     "bg-[var(--color-bg-surface-elevated)] text-[var(--color-text-primary)] border border-[var(--color-border-default)] hover:bg-[var(--color-bg-surface-hover)] hover:border-[var(--color-border-strong)] active:bg-[var(--color-bg-surface-active)]",
   subtle:
@@ -23,7 +23,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   ghost:
     "bg-transparent text-[var(--color-text-secondary)] border border-transparent hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)] active:bg-[var(--color-bg-surface-elevated)]",
   danger:
-    "bg-[var(--color-error-soft)] text-[#FCA5A5] border border-[var(--color-error-border)] hover:bg-[rgba(239,68,68,0.22)] hover:text-white active:bg-[rgba(239,68,68,0.3)]",
+    "bg-[var(--color-error-soft)] text-[var(--color-error)] border border-[var(--color-error-border)] hover:bg-[var(--color-error-soft)] hover:border-[var(--color-error)]",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

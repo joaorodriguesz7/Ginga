@@ -26,7 +26,7 @@ import {
   getStepStartTimesMs,
   getSourceDomainLabel,
 } from "@ginga/domain";
-import { Badge, Button, Surface, useToast } from "@/design-system";
+import { Button, useToast } from "@/design-system";
 import {
   readPlaybookLessonProgress,
   savePlaybookLessonProgress,
@@ -39,6 +39,11 @@ export interface PlaybookLessonViewProps {
   chapters: PlaybookLessonChapters;
 }
 
+/**
+ * Aula completa em 12 passos (3 capítulos × 4 passos) — concentrada na prancheta 2D.
+ * Cabeçalho editorial enxuto e faixa de capítulos sublinhada mantêm a prancheta 2D e os
+ * controles de reprodução integralmente visíveis em 1440×900 e 390×844.
+ */
 export function PlaybookLessonView({
   enriched,
   chapters,
@@ -213,98 +218,58 @@ export function PlaybookLessonView({
     : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-5 px-4 pt-4 pb-12 sm:px-6 lg:px-8">
-      {/* Navegação de retorno preservando filtros e filosofia selecionada */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-xs font-medium text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)] transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Voltar ao índice</span>
-        </Link>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {lesson.collection === "brasileirao" ? (
-            <Badge tone="primary">BRASILEIRÃO · #{lesson.rank}</Badge>
-          ) : (
-            <Badge tone="neutral">MODELO MUNDIAL</Badge>
-          )}
-          <Badge tone="accent">{PLAYBOOK_PHASE_LABELS[lesson.phase]}</Badge>
-          <Badge tone="neutral">{plus.formation}</Badge>
-        </div>
-      </div>
-
-      {/* Cabeçalho editorial da aula + foto histórica verificada */}
-      <header className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4 sm:p-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-6">
-          <div className="min-w-0 flex-1 flex flex-col gap-2.5">
-            <span className="font-mono text-xs uppercase tracking-[var(--tracking-wide)] text-[var(--color-primary-text)]">
-              {lesson.team} · {lesson.coach} ({lesson.period})
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-4 pt-2 pb-10 sm:px-6 lg:px-12 lg:pt-4">
+      {/* Cabeçalho editorial compacto: deixa a prancheta 2D imediatamente no centro da tela */}
+      <header className="flex flex-col gap-1.5 border-b border-[var(--color-border-default)] pb-2.5 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
+        <div className="min-w-0 flex flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link
+              href={backHref}
+              className="inline-flex min-h-[34px] items-center gap-1 text-xs font-semibold text-[var(--color-primary-text)] hover:underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Voltar ao índice</span>
+            </Link>
+            <span className="text-[var(--color-border-strong)]" aria-hidden="true">
+              ·
             </span>
-            <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[var(--color-text-primary)] leading-tight">
-              <span className="font-mono text-[#2F6BFF] mr-2.5 tabular-nums">
+            <span className="font-mono text-[11px] uppercase tracking-[0.07em] text-[var(--color-text-secondary)]">
+              {lesson.team} / {lesson.period} · {lesson.coach}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <h1 className="ginga-lesson-title inline-flex flex-wrap items-baseline gap-x-2.5 !text-[clamp(1.75rem,2.9vw,2.75rem)]">
+              <span className="order-2 ginga-lesson-title-num">
                 {String(indexNumber).padStart(2, "0")}
-              </span>{" "}
-              {plus.headline}
+              </span>
+              <span className="order-1">{plus.headline}</span>
             </h1>
-            <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
-              {plus.summary}
-            </p>
-
-            {plus.coachQuote && quoteCredit && (
-              <blockquote className="border-l-2 border-[#2F6BFF] pl-3.5 py-0.5">
-                <p className="font-serif italic text-sm sm:text-base text-[var(--color-text-primary)] leading-snug">
-                  “{plus.coachQuote.text}”
-                </p>
-                <footer className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--color-text-muted)]">
-                  <span className="font-medium text-[var(--color-text-secondary)]">
-                    — {quoteCredit.speakerLabel}
-                  </span>
-                  {quoteCredit.noteLabel && <span>({quoteCredit.noteLabel})</span>}
-                  <span>· {plus.coachQuote.context}</span>
-                  <a
-                    href={plus.coachQuote.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[#60A5FA] hover:underline"
-                  >
-                    <span>{getSourceDomainLabel(plus.coachQuote.url)}</span>
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                </footer>
-              </blockquote>
-            )}
-
-            {resumedNotice && (
-              <div
-                role="status"
-                className="inline-flex items-center gap-2 self-start rounded-full border border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] px-3 py-1 text-xs text-[var(--color-text-secondary)]"
-              >
-                <Info
-                  className="h-3.5 w-3.5 text-[var(--color-accent)] shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{resumedNotice}</span>
-              </div>
-            )}
+            <span className="font-mono text-xs text-[var(--color-text-muted)]">
+              {plus.formation} · {PLAYBOOK_PHASE_LABELS[lesson.phase]}
+            </span>
           </div>
+        </div>
 
-          <div className="w-full md:w-[34%] md:max-w-[340px] shrink-0">
-            <PlaybookHistoricalMedia
-              key={lesson.slug}
-              photo={photo}
-              team={lesson.team}
-              period={lesson.period}
-              formation={plus.formation}
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {resumedNotice && (
+            <div
+              role="status"
+              className="inline-flex items-center gap-1.5 border-l-2 border-[var(--color-primary-text)] pl-2.5 text-xs text-[var(--color-text-secondary)]"
+            >
+              <Info
+                className="h-3.5 w-3.5 text-[var(--color-primary-text)] shrink-0"
+                aria-hidden="true"
+              />
+              <span>{resumedNotice}</span>
+            </div>
+          )}
         </div>
       </header>
 
-      {/* Seletor direto dos 3 capítulos (12 passos em recortes didáticos independentes) */}
+      {/* Seletor sublinhado dos 3 capítulos (Passos 1-4 / 5-8 / 9-12) */}
       <section aria-label="Capítulos da aula em 12 passos">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-3 border-b border-[var(--color-border-subtle)]">
           {PLAYBOOK_CHAPTER_ORDER.map((key) => {
             const meta = PLAYBOOK_CHAPTER_META[key];
             const active = activeChapter === key;
@@ -320,89 +285,145 @@ export function PlaybookLessonView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => switchToChapter(key, 0, true)}
-                className={`flex min-h-[60px] flex-col justify-between gap-1 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                className={`relative flex flex-col gap-0.5 px-2 sm:px-3.5 py-2 text-left transition-colors cursor-pointer ${
                   active
-                    ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.16)] text-white"
-                    : "border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-strong)] hover:text-white"
+                    ? "text-[var(--color-text-primary)]"
+                    : "text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider">
-                  <span className={active ? "text-[#60A5FA] font-semibold" : ""}>
+                <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.07em]">
+                  <span
+                    className={
+                      active
+                        ? "text-[var(--color-primary-text)] font-bold"
+                        : ""
+                    }
+                  >
                     0{meta.number} · {meta.label}
                   </span>
-                  <span className="text-[var(--color-text-muted)]">
+                  <span className="hidden sm:inline tabular-nums">
                     Passos {meta.stepRange}
                   </span>
                 </div>
-                <span className="text-xs sm:text-sm font-semibold leading-snug line-clamp-1">
+                <span className="hidden sm:block text-xs font-semibold leading-snug truncate">
                   {chTitle}
                 </span>
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-[2.5px] bg-[var(--color-primary)]"
+                  />
+                )}
               </button>
             );
           })}
         </div>
       </section>
 
-      {/* Prancheta 2D ampla + coluna de leitura dos 4 passos do capítulo, princípios, risco e fontes */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
-        <div className="lg:col-span-8 flex flex-col gap-4">
-          <PlaybookBoard2D
-            lesson={lesson}
-            scene={activeScene}
-            stepDescriptions={activeSteps}
-            chapter={activeChapter}
-            chapterTitle={activeChapterTitle}
-            mode="study"
-            initialTimeMs={initialTimeMs}
-            resetNonce={`${lesson.slug}-${activeChapter}-${chapterSwitchNonce}`}
-            hasPrevChapter={hasPrevChapter}
-            hasNextChapter={hasNextChapter}
-            onRequestPrevChapter={handleRequestPrevChapter}
-            onRequestNextChapter={handleRequestNextChapter}
-            transitionNotice={transitionNotice}
-            onStepChange={setCurrentStep}
-            onPersistCheckpoint={handlePersist}
-          />
+      {/* Prancheta 2D dominante (esquerda) + filete + Passos do capítulo & contexto (direita) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_348px] lg:gap-0 items-start">
+        <div className="min-w-0 flex flex-col gap-4 lg:border-r lg:border-[var(--color-border-subtle)] lg:pr-8">
+          <div className="min-w-0 w-full lg:max-w-[740px]">
+            <PlaybookBoard2D
+              lesson={lesson}
+              scene={activeScene}
+              stepDescriptions={activeSteps}
+              chapter={activeChapter}
+              chapterTitle={activeChapterTitle}
+              mode="study"
+              initialTimeMs={initialTimeMs}
+              resetNonce={`${lesson.slug}-${activeChapter}-${chapterSwitchNonce}`}
+              hasPrevChapter={hasPrevChapter}
+              hasNextChapter={hasNextChapter}
+              onRequestPrevChapter={handleRequestPrevChapter}
+              onRequestNextChapter={handleRequestNextChapter}
+              transitionNotice={transitionNotice}
+              onStepChange={setCurrentStep}
+              onPersistCheckpoint={handlePersist}
+            />
+          </div>
 
-          {/* Pergunta central + Onde olhar no ponto de decisão */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-[var(--radius-lg)] border border-[var(--color-primary-border)] bg-[var(--color-primary-soft)] p-4">
-              <span className="font-mono text-[10px] uppercase tracking-[var(--tracking-widest)] text-[#93B4FF]">
+          {/* Pergunta central + Onde olhar em grade editorial de filetes */}
+          <div className="grid grid-cols-1 gap-4 border-t border-[var(--color-border-subtle)] pt-4 sm:grid-cols-2">
+            <div className="border-l-2 border-[var(--color-primary)] pl-3.5">
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--color-primary-text)]">
                 Pergunta central
               </span>
-              <p className="mt-1 text-sm font-semibold text-white leading-snug">
+              <p className="mt-1 text-sm font-semibold text-[var(--color-text-primary)] leading-snug">
                 {lesson.question}
               </p>
-              <p className="mt-1.5 text-xs text-[var(--color-text-secondary)] leading-relaxed">
+              <p className="mt-1 text-xs text-[var(--color-text-secondary)] leading-relaxed">
                 {activeScene.contextSummary}
               </p>
             </div>
 
-            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-4">
-              <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[var(--tracking-widest)] text-[var(--color-accent)]">
+            <div className="border-l border-[var(--color-border-default)] pl-3.5">
+              <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--color-accent)]">
                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Onde olhar</span>
               </div>
-              <p className="mt-1.5 text-sm text-[var(--color-text-primary)] leading-relaxed">
+              <p className="mt-1 text-sm text-[var(--color-text-primary)] leading-snug">
                 {plus.watchFor}
               </p>
             </div>
           </div>
+
+          {/* Contexto editorial, citação e foto histórica abaixo da prancheta (sem empurrar a aula) */}
+          <section
+            aria-label="Contexto histórico e arquivo"
+            className="grid grid-cols-1 gap-4 border-t border-[var(--color-border-subtle)] pt-4 md:grid-cols-[minmax(0,1fr)_260px] items-start"
+          >
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
+                {plus.summary}
+              </p>
+              {plus.coachQuote && quoteCredit && (
+                <blockquote className="border-l-2 border-[var(--color-primary)] pl-3 py-0.5">
+                  <p className="ginga-quote">“{plus.coachQuote.text}”</p>
+                  <footer className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--color-text-muted)]">
+                    <span className="font-medium text-[var(--color-text-secondary)]">
+                      — {quoteCredit.speakerLabel}
+                    </span>
+                    {quoteCredit.noteLabel && (
+                      <span>({quoteCredit.noteLabel})</span>
+                    )}
+                    <span>· {plus.coachQuote.context}</span>
+                    <a
+                      href={plus.coachQuote.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[var(--color-primary-text)] hover:underline"
+                    >
+                      <span>{getSourceDomainLabel(plus.coachQuote.url)}</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </footer>
+                </blockquote>
+              )}
+            </div>
+            <PlaybookHistoricalMedia
+              key={lesson.slug}
+              photo={photo}
+              team={lesson.team}
+              period={lesson.period}
+              formation={plus.formation}
+            />
+          </section>
         </div>
 
-        <div className="lg:col-span-4 flex flex-col gap-4">
-          {/* Lista sincronizada dos 4 passos do capítulo atual */}
-          <Surface elevation="surface" padding="md" className="flex flex-col gap-3">
+        {/* Coluna lateral direita: 4 passos do capítulo, princípios, risco, salvar ponto, fontes */}
+        <aside className="flex flex-col gap-4 lg:pl-7">
+          <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">
+              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--color-text-primary)]">
                 Cap. {activeChapterMeta.number} · {activeChapterMeta.label}
               </h2>
-              <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+              <span className="font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums">
                 Passos {activeChapterMeta.stepRange}
               </span>
             </div>
 
-            <ol className="flex flex-col gap-2">
+            <ol className="divide-y divide-[var(--color-border-subtle)] border-y border-[var(--color-border-subtle)]">
               {activeSteps.map((text, idx) => {
                 const active = currentStep === idx;
                 const globalStep = activeChapterMeta.stepOffset + idx + 1;
@@ -418,13 +439,25 @@ export function PlaybookLessonView({
                         )
                       }
                       aria-current={active ? "step" : undefined}
-                      className={`w-full rounded-[var(--radius-md)] border px-3 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer ${
+                      className={`relative flex w-full items-start gap-2.5 px-2.5 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer ${
                         active
-                          ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.16)] text-white"
-                          : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-white"
+                          ? "bg-[var(--color-primary-soft)] text-[var(--color-text-primary)] font-medium"
+                          : "bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
                       }`}
                     >
-                      <span className="font-mono text-[10px] font-semibold text-[#60A5FA] mr-1.5">
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-y-0 left-0 w-[3px] bg-[var(--color-primary)]"
+                        />
+                      )}
+                      <span
+                        className={`font-mono text-[11px] font-semibold tabular-nums shrink-0 ${
+                          active
+                            ? "text-[var(--color-primary-text)]"
+                            : "text-[var(--color-text-muted)]"
+                        }`}
+                      >
                         {String(globalStep).padStart(2, "0")}
                       </span>
                       <span>{text}</span>
@@ -433,37 +466,6 @@ export function PlaybookLessonView({
                 );
               })}
             </ol>
-
-            {/* Quatro princípios */}
-            <div className="border-t border-[var(--color-border-subtle)] pt-3">
-              <h3 className="font-mono text-[10px] uppercase tracking-wider text-[var(--color-text-muted)]">
-                Quatro princípios
-              </h3>
-              <ul className="mt-1.5 grid grid-cols-2 gap-1.5">
-                {plus.principles.map((p, idx) => (
-                  <li
-                    key={idx}
-                    className="rounded-[var(--radius-sm)] bg-[var(--color-bg-canvas)] px-2.5 py-1.5 text-[11px] text-[var(--color-text-primary)]"
-                  >
-                    <span className="font-mono text-[10px] text-[#2F6BFF] mr-1">
-                      0{idx + 1}
-                    </span>
-                    {p}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {activeScene.glossaryTip && (
-              <div className="rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-3 text-xs">
-                <span className="font-mono text-[10px] uppercase text-[var(--color-accent)]">
-                  No contexto · {activeScene.glossaryTip.term}
-                </span>
-                <p className="mt-1 text-[var(--color-text-secondary)] leading-relaxed">
-                  {activeScene.glossaryTip.explanation}
-                </p>
-              </div>
-            )}
 
             <Button
               variant="secondary"
@@ -474,34 +476,62 @@ export function PlaybookLessonView({
             >
               Salvar ponto para retomar
             </Button>
-          </Surface>
+          </div>
+
+          {/* Quatro princípios */}
+          <div className="border-t border-[var(--color-border-subtle)] pt-3.5">
+            <h3 className="font-mono text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--color-text-muted)]">
+              Quatro princípios
+            </h3>
+            <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
+              {plus.principles.map((p, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-baseline gap-2 text-xs text-[var(--color-text-primary)]"
+                >
+                  <span className="font-mono text-[10px] font-semibold text-[var(--color-primary-text)] shrink-0">
+                    0{idx + 1}
+                  </span>
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Glossário no contexto */}
+          {activeScene.glossaryTip && (
+            <div className="border-t border-[var(--color-border-subtle)] pt-3.5 text-xs">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--color-accent)]">
+                No contexto · {activeScene.glossaryTip.term}
+              </span>
+              <p className="mt-1 text-[var(--color-text-secondary)] leading-relaxed">
+                {activeScene.glossaryTip.explanation}
+              </p>
+            </div>
+          )}
 
           {/* Risco e contramedida */}
-          <Surface
-            elevation="surface"
-            padding="md"
-            className="flex flex-col gap-2 border-[var(--color-warning-border)]"
-          >
-            <div className="flex items-center gap-2 text-[#FCD34D]">
+          <div className="border-t border-[var(--color-border-subtle)] pt-3.5 flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5 text-[var(--color-warning)]">
               <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <h2 className="text-sm font-semibold">Risco e contramedida</h2>
+              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em]">
+                Risco e contramedida
+              </h2>
             </div>
-            <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed">
+            <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
               {lesson.risk}
             </p>
-          </Surface>
+          </div>
 
-          {/* Fontes recolhíveis (análise deduplicada + leitura histórica separada + créditos de foto) */}
-          <Surface elevation="base" padding="md" className="flex flex-col gap-3">
+          {/* Fontes e créditos recolhíveis */}
+          <div className="border-t border-[var(--color-border-subtle)] pt-3 flex flex-col gap-2.5">
             <button
               type="button"
               aria-expanded={sourcesOpen}
               onClick={() => setSourcesOpen((v) => !v)}
-              className="flex min-h-[36px] items-center justify-between gap-2 text-left text-xs font-semibold text-[var(--color-text-primary)] cursor-pointer"
+              className="flex min-h-[38px] items-center justify-between gap-2 text-left text-xs font-semibold text-[var(--color-text-primary)] cursor-pointer"
             >
-              <span>
-                Fontes e créditos ({analysisSources.length + 1})
-              </span>
+              <span>Fontes e créditos ({analysisSources.length + 1})</span>
               {sourcesOpen ? (
                 <ChevronUp
                   className="h-4 w-4 text-[var(--color-text-muted)]"
@@ -549,7 +579,7 @@ export function PlaybookLessonView({
                     href={contextSource}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 inline-flex items-center gap-1.5 text-[var(--color-text-secondary)] hover:text-white hover:underline break-all"
+                    className="mt-1 inline-flex items-center gap-1.5 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:underline break-all"
                   >
                     <ExternalLink
                       className="h-3.5 w-3.5 shrink-0"
@@ -588,14 +618,15 @@ export function PlaybookLessonView({
               </div>
             )}
 
-            <p className="border-t border-[var(--color-border-subtle)] pt-2.5 text-[11px] text-[var(--color-text-muted)] leading-relaxed">
+            <p className="text-[11px] text-[var(--color-text-muted)] leading-relaxed">
               <strong className="text-[var(--color-text-secondary)]">
                 Ilustração tática inspirada no modelo histórico.
               </strong>{" "}
-              Recorte tático ilustrativo — a campanha e o treinador são históricos; as trajetórias são didáticas.
+              Recorte tático ilustrativo — a campanha e o treinador são históricos; as
+              trajetórias são didáticas.
             </p>
-          </Surface>
-        </div>
+          </div>
+        </aside>
       </div>
     </div>
   );

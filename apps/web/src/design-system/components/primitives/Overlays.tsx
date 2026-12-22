@@ -353,7 +353,7 @@ export function DropdownMenu({
                   "flex w-full items-center rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm cursor-pointer",
                   "transition-colors duration-[var(--duration-instant)] disabled:opacity-[var(--opacity-disabled)] disabled:pointer-events-none",
                   item.danger
-                    ? "text-[#FCA5A5] hover:bg-[var(--color-error-soft)]"
+                    ? "text-[var(--color-error)] hover:bg-[var(--color-error-soft)]"
                     : "text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface-hover)]"
                 )}
               >

@@ -8,11 +8,12 @@ import {
   Play,
   Plus,
   RotateCcw,
-  Trophy,
 } from "lucide-react";
-import type { PeladaSession } from "@ginga/contracts";
+import type { PeladaFormat, PeladaSession } from "@ginga/contracts";
 import {
   addPlayerToSession,
+  getTeamCapacity,
+  getMinimumPlayersToStart,
   createPeladaSession,
   drawTeamsForSession,
   finishActiveMatch,
@@ -22,7 +23,7 @@ import {
 import {
   Badge,
   Button,
-  LoadingState,
+  SegmentedControl,
   Surface,
   useToast,
 } from "@/design-system";
@@ -35,6 +36,7 @@ import {
 } from "@/lib/competicoes/sessionRepository";
 import { BetweenMatchesView } from "./BetweenMatchesView";
 import { LiveMatchView } from "./LiveMatchView";
+import { MatchFormatPreview } from "./MatchFormatPreview";
 import { PeladaSetupView } from "./PeladaSetupView";
 import { SessionSummaryView } from "./SessionSummaryView";
 import { TeamsLineupView } from "./TeamsLineupView";
@@ -43,6 +45,7 @@ type WorkspaceView = "hub" | "session";
 
 export function CompeticoesWorkspace() {
   const { pushToast } = useToast();
+  const [format, setFormat] = React.useState<PeladaFormat>("6+1");
   const [loaded, setLoaded] = React.useState(false);
   const [sessions, setSessions] = React.useState<PeladaSession[]>([]);
   const [storageMode, setStorageMode] = React.useState<
@@ -55,15 +58,27 @@ export function CompeticoesWorkspace() {
   const sessionsRef = React.useRef<PeladaSession[]>([]);
   const activeSessionIdRef = React.useRef<string | null>(null);
   const saveChainRef = React.useRef<Promise<void>>(Promise.resolve());
+  const inFlightSavesRef = React.useRef(0);
   const autoResumedRef = React.useRef(false);
 
-  sessionsRef.current = sessions;
-  activeSessionIdRef.current = activeSessionId;
+  const selectSession = React.useCallback((id: string | null) => {
+    activeSessionIdRef.current = id;
+    setActiveSessionId(id);
+  }, []);
 
   const refreshSessions = React.useCallback(async () => {
     const res = await loadPeladaSessions();
-    sessionsRef.current = res.sessions;
-    setSessions(res.sessions);
+    const mergedSessions =
+      inFlightSavesRef.current > 0
+        ? res.sessions.map((loadedItem) => {
+            const localItem = sessionsRef.current.find((s) => s.id === loadedItem.id);
+            return localItem && localItem.revision > loadedItem.revision
+              ? localItem
+              : loadedItem;
+          })
+        : res.sessions;
+    sessionsRef.current = mergedSessions;
+    setSessions(mergedSessions);
     setStorageMode(res.storageMode);
     setCorruptedWarning(res.corruptedCount);
     setLoaded(true);
@@ -116,27 +131,32 @@ export function CompeticoesWorkspace() {
       setSessions(sessionsRef.current);
 
       // Fila sequencial de gravação evita conflitos artificiais de revisão em cliques rápidos
+      inFlightSavesRef.current += 1;
       saveChainRef.current = saveChainRef.current.then(async () => {
-        const res = await savePeladaSession(next);
-        if (res.conflict && res.latestSession) {
-          sessionsRef.current = [
-            res.latestSession,
-            ...sessionsRef.current.filter((s) => s.id !== res.latestSession!.id),
-          ];
-          setSessions(sessionsRef.current);
-          pushToast({
-            title: "Sessão atualizada em outra aba",
-            description:
-              "Recarregamos a versão mais recente para evitar perda de dados.",
-            tone: "info",
-          });
-        } else if (!res.ok) {
-          pushToast({
-            title: "Armazenamento local indisponível",
-            description:
-              res.error ?? "Alterações mantidas temporariamente em memória.",
-            tone: "error",
-          });
+        try {
+          const res = await savePeladaSession(next);
+          if (res.conflict && res.latestSession) {
+            sessionsRef.current = [
+              res.latestSession,
+              ...sessionsRef.current.filter((s) => s.id !== res.latestSession!.id),
+            ];
+            setSessions(sessionsRef.current);
+            pushToast({
+              title: "Sessão atualizada em outra aba",
+              description:
+                "Recarregamos a versão mais recente para evitar perda de dados.",
+              tone: "info",
+            });
+          } else if (!res.ok) {
+            pushToast({
+              title: "Armazenamento local indisponível",
+              description:
+                res.error ?? "Alterações mantidas temporariamente em memória.",
+              tone: "error",
+            });
+          }
+        } finally {
+          inFlightSavesRef.current = Math.max(0, inFlightSavesRef.current - 1);
         }
       });
 
@@ -160,7 +180,7 @@ export function CompeticoesWorkspace() {
 
   const handleCreatePelada = (seedFrom?: PeladaSession) => {
     let created = createPeladaSession({
-      format: seedFrom?.format ?? "6+1",
+      format: seedFrom?.format ?? format,
       continuityMode: seedFrom?.continuityMode ?? "winner_stays",
       durationLimitMin: seedFrom?.durationLimitMin ?? 10,
       goalLimit: seedFrom?.goalLimit ?? null,
@@ -178,7 +198,7 @@ export function CompeticoesWorkspace() {
         );
       });
     }
-    setActiveSessionId(created.id);
+    selectSession(created.id);
     setView("session");
     void persistSession(created);
   };
@@ -235,24 +255,17 @@ export function CompeticoesWorkspace() {
 
   const handleDeleteSession = async (sessionId: string) => {
     await deletePeladaSession(sessionId);
-    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    if (activeSessionId === sessionId) {
-      setActiveSessionId(null);
+    sessionsRef.current = sessionsRef.current.filter((s) => s.id !== sessionId);
+    setSessions(sessionsRef.current);
+    if (activeSessionIdRef.current === sessionId) {
+      selectSession(null);
       setView("hub");
     }
     pushToast({ title: "Sessão removida deste dispositivo", tone: "info" });
   };
 
-  if (!loaded) {
-    return (
-      <div className="mx-auto flex min-h-[55dvh] max-w-[var(--container-md)] items-center justify-center px-4">
-        <LoadingState label="Carregando peladas salvas neste dispositivo..." />
-      </div>
-    );
-  }
-
   // Visualização ativa da sessão conforme o estágio real do ciclo de vida
-  if (view === "session" && activeSession) {
+  if (loaded && view === "session" && activeSession) {
     if (activeSession.status === "setup") {
       return (
         <PeladaSetupView
@@ -317,36 +330,41 @@ export function CompeticoesWorkspace() {
   const completedSessions = sessions.filter((s) => s.status === "finished");
 
   return (
-    <div className="mx-auto flex w-full max-w-[var(--container-lg)] flex-col gap-7 px-4 pt-6 pb-10 sm:px-6 sm:pt-10">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-xl">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[var(--tracking-widest)] text-[var(--color-primary-text)]">
-            <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>GINGA Competições · Pelada rápida</span>
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 px-4 pt-5 pb-10 sm:px-6 lg:px-12 lg:pt-8">
+      <header className="ginga-pelada" data-active={ongoingSessions.length > 0}>
+        <div className="ginga-pelada-copy">
+          <span className="ginga-section-label">01 / Competições</span>
+          <h1>Pelada <em>rápida</em></h1>
+          <div className="ginga-format">
+            <SegmentedControl<PeladaFormat>
+              ariaLabel="Atletas de linha e goleiro por equipe"
+              value={format}
+              onChange={setFormat}
+              options={[
+                { value: "5+1", label: "5 + 1" },
+                { value: "6+1", label: "6 + 1" },
+              ]}
+            />
+            <p aria-live="polite" aria-atomic="true">
+              {getTeamCapacity(format)} por time · mínimo de {getMinimumPlayersToStart(format)} jogadores
+            </p>
           </div>
-          <h1 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-tight text-[var(--color-text-primary)]">
-            Do sorteio ao último gol.
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-[var(--color-text-secondary)] leading-relaxed">
-            Monte times em segundos para 5+1 ou 6+1, gerencie 15, 16 ou 17 atletas com empréstimos
-            e rodízio justo e controle o placar com uma mão.
-          </p>
+          <Button
+            variant="primary"
+            size="lg"
+            leftIcon={<Plus className="h-5 w-5" />}
+            onClick={() => handleCreatePelada()}
+          >
+            {sessions.length === 0 ? "Criar primeira pelada" : "Criar pelada"}
+          </Button>
         </div>
-
-        <Button
-          variant="primary"
-          size="lg"
-          leftIcon={<Plus className="h-5 w-5" />}
-          onClick={() => handleCreatePelada()}
-        >
-          Criar pelada
-        </Button>
+        {ongoingSessions.length === 0 && <MatchFormatPreview format={format} />}
       </header>
 
       {corruptedWarning > 0 && (
         <div
           role="status"
-          className="rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-4 py-2.5 text-xs text-[#FDE68A]"
+          className="rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-4 py-2.5 text-xs text-[var(--color-warning)]"
         >
           {corruptedWarning} registro(s) local(is) inválido(s) foram ignorados com segurança sem
           alterar suas peladas válidas.
@@ -397,7 +415,7 @@ export function CompeticoesWorkspace() {
                   size="lg"
                   leftIcon={<Play className="h-4 w-4" />}
                   onClick={() => {
-                    setActiveSessionId(s.id);
+                    selectSession(s.id);
                     setView("session");
                   }}
                 >
@@ -407,30 +425,6 @@ export function CompeticoesWorkspace() {
             ))}
           </div>
         </section>
-      )}
-
-      {/* Estado inicial enxuto para novos usuários (sem histórico fictício) */}
-      {sessions.length === 0 && (
-        <Surface elevation="surface" padding="lg" className="flex flex-col items-start gap-4">
-          <span className="font-mono text-xs uppercase tracking-[var(--tracking-widest)] text-[var(--color-accent)]">
-            Pronto à beira do campo
-          </span>
-          <h2 className="font-display text-2xl font-bold text-[var(--color-text-primary)]">
-            Nenhuma pelada registrada ainda.
-          </h2>
-          <p className="max-w-lg text-sm text-[var(--color-text-secondary)] leading-relaxed">
-            Sem login e sem cadastros longos: basta digitar ou colar os nomes dos amigos, escolher
-            5+1 ou 6+1 e sortear as equipes na hora.
-          </p>
-          <Button
-            variant="primary"
-            size="lg"
-            leftIcon={<Plus className="h-5 w-5" />}
-            onClick={() => handleCreatePelada()}
-          >
-            Criar primeira pelada
-          </Button>
-        </Surface>
       )}
 
       {/* Histórico de sessões anteriores */}

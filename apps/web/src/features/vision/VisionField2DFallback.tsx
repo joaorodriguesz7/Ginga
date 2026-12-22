@@ -139,12 +139,12 @@ export function VisionField2DFallback({
   return (
     <div
       data-vision-field-view="fallback-2d"
-      className="relative flex w-full flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[#090F1A] p-3"
+      className="relative flex w-full flex-col gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3"
     >
       {fallbackReason && (
         <div
           role="status"
-          className="rounded border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-2.5 py-1.5 text-[11px] text-[#FDE68A]"
+          className="rounded border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-2.5 py-1.5 text-[11px] text-[var(--color-warning)]"
         >
           Vista tática 2D ativa ({fallbackReason}). Os mesmos dados, bloqueios e
           edição de cenários permanecem disponíveis.

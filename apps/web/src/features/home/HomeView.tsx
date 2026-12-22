@@ -6,6 +6,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, FlaskConical } from "lucide-react";
 import { GingaMark } from "@/design-system/brand/GingaLogo";
+import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { RecentActivitySection } from "@/components/shell/RecentActivitySection";
 import {
   getPrimaryResumeActivity,
@@ -923,6 +924,7 @@ export function HomeView({ showDesignLabLink = false }: HomeViewProps) {
                 </Link>
               )}
 
+              <ThemeToggle />
               <button
                 ref={toggleViewButtonRef}
                 type="button"

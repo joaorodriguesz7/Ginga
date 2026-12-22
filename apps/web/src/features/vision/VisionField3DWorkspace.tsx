@@ -453,11 +453,11 @@ export function VisionField3DWorkspace({
         padding="lg"
         className="flex flex-col items-center justify-center gap-4 text-center min-h-[340px]"
       >
-        <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#2F6BFF]/40 bg-[rgba(47,107,255,0.14)] text-[#60A5FA]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-primary-text)]/40 bg-[var(--color-primary-soft)] text-[var(--color-primary-text)]">
           <Box className="h-6 w-6" />
         </div>
         <div className="max-w-lg space-y-1.5">
-          <h2 className="font-display text-lg font-bold text-white">
+          <h2 className="font-display text-lg font-bold text-[var(--color-text-primary)]">
             Campo 3D assistido por momento
           </h2>
           <p className="text-xs leading-relaxed text-[var(--color-text-secondary)]">
@@ -496,7 +496,7 @@ export function VisionField3DWorkspace({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3.5 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="accent">Momento original</Badge>
-          <span className="font-mono text-xs text-white">
+          <span className="font-mono text-xs text-[var(--color-text-primary)]">
             {formatTimecode(frozenSnapshot.presentedTimeMs)}
           </span>
           <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
@@ -547,8 +547,8 @@ export function VisionField3DWorkspace({
                   disabled
                     ? "cursor-not-allowed opacity-40 text-[var(--color-text-muted)]"
                     : active
-                      ? "cursor-pointer bg-[#2F6BFF] text-white"
-                      : "cursor-pointer text-[var(--color-text-secondary)] hover:text-white"
+                      ? "cursor-pointer bg-[var(--color-primary)] text-white"
+                      : "cursor-pointer text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
                 {item.label}
@@ -571,7 +571,7 @@ export function VisionField3DWorkspace({
       {activeRevisionScopeCheck && !activeRevisionScopeCheck.compatible && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3.5 py-2.5 text-xs text-[#FDE68A]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3.5 py-2.5 text-xs text-[var(--color-warning)]"
         >
           <div className="flex items-start gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -631,7 +631,7 @@ export function VisionField3DWorkspace({
                   aria-label="Equipe da próxima marcação manual"
                   value={manualTeam}
                   onChange={(e) => setManualTeam(e.target.value as TeamId)}
-                  className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-white"
+                  className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-primary)]"
                 >
                   <option value="team_a">Time A</option>
                   <option value="team_b">Time B</option>
@@ -643,7 +643,7 @@ export function VisionField3DWorkspace({
                   aria-label="Função da próxima marcação manual"
                   value={manualRole}
                   onChange={(e) => setManualRole(e.target.value as EntityRole)}
-                  className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-white"
+                  className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-primary)]"
                 >
                   <option value="player">Linha</option>
                   <option value="goalkeeper">Goleiro</option>
@@ -734,7 +734,7 @@ export function VisionField3DWorkspace({
 
           <div className="lg:col-span-5 flex flex-col gap-2.5 rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#93C5FD]">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--color-primary-text)]">
                 Atletas revisados ({projectedPlayers.length} ·{" "}
                 {projectableActors.length} projetáveis)
               </span>
@@ -758,7 +758,7 @@ export function VisionField3DWorkspace({
                       key={p.local_player_key}
                       className={`flex flex-col gap-1.5 rounded border p-2 text-xs ${
                         sel
-                          ? "border-[#00D1FF] bg-[rgba(0,209,255,0.08)]"
+                          ? "border-[var(--color-accent)] bg-[var(--color-accent-soft)]"
                           : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)]"
                       }`}
                     >
@@ -766,7 +766,7 @@ export function VisionField3DWorkspace({
                         <button
                           type="button"
                           onClick={() => setSelectedPlayerKey(p.local_player_key)}
-                          className="inline-flex items-center gap-1.5 font-semibold text-white cursor-pointer"
+                          className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-text-primary)] cursor-pointer"
                         >
                           <span
                             className="h-2.5 w-2.5 rounded-full"
@@ -787,7 +787,7 @@ export function VisionField3DWorkspace({
                       </div>
 
                       {p.uncertainty_reason && (
-                        <p className="text-[10px] text-[#FDE68A]">
+                        <p className="text-[10px] text-[var(--color-warning)]">
                           {p.uncertainty_reason}
                         </p>
                       )}
@@ -808,7 +808,7 @@ export function VisionField3DWorkspace({
                               )
                             )
                           }
-                          className="min-h-[30px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1.5 text-[11px] text-white"
+                          className="min-h-[30px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1.5 text-[11px] text-[var(--color-text-primary)]"
                         >
                           <option value="team_a">Time A</option>
                           <option value="team_b">Time B</option>
@@ -827,8 +827,8 @@ export function VisionField3DWorkspace({
                           }
                           className={`min-h-[30px] rounded border px-2 text-[10px] cursor-pointer ${
                             adjustingFootKey === p.local_player_key
-                              ? "border-[#00D1FF] bg-[rgba(0,209,255,0.16)] text-white"
-                              : "border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:text-white"
+                              ? "border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-text-primary)]"
+                              : "border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                           }`}
                         >
                           {adjustingFootKey === p.local_player_key
@@ -846,7 +846,7 @@ export function VisionField3DWorkspace({
                               )
                             )
                           }
-                          className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-2 text-[10px] text-[#FECACA] cursor-pointer"
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-2 text-[10px] text-[var(--color-error)] cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" />
                           Omitir
@@ -919,8 +919,8 @@ export function VisionField3DWorkspace({
                   }}
                   className={`inline-flex min-h-[34px] items-center gap-1 rounded border px-2.5 text-xs font-medium cursor-pointer ${
                     measureMode
-                      ? "border-[#00D1FF] bg-[rgba(0,209,255,0.16)] text-white"
-                      : "border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:text-white"
+                      ? "border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-text-primary)]"
+                      : "border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
                   <Ruler className="h-3.5 w-3.5" />
@@ -946,8 +946,8 @@ export function VisionField3DWorkspace({
                 role="status"
                 className={`rounded-[var(--radius-md)] border px-3 py-2 text-xs ${
                   metricDistance?.allowed
-                    ? "border-[var(--color-success-border)] bg-[var(--color-success-soft)] text-[#A7F3D0]"
-                    : "border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] text-[#FDE68A]"
+                    ? "border-[var(--color-success-border)] bg-[var(--color-success-soft)] text-[var(--color-success)]"
+                    : "border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)]"
                 }`}
               >
                 {metricDistance ? (
@@ -1021,7 +1021,7 @@ export function VisionField3DWorkspace({
                           left: `${(sp.foot_point_px.x / clip.width) * 100}%`,
                           top: `${(sp.foot_point_px.y / clip.height) * 100}%`,
                         }}
-                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 border-[#00D1FF] bg-[#00D1FF]/30"
+                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 h-4 w-4 rounded-full border-2 border-[var(--color-accent)] bg-[#00D1FF]/30"
                       />
                     );
                   })()}
@@ -1035,7 +1035,7 @@ export function VisionField3DWorkspace({
               <button
                 type="button"
                 onClick={() => setStep("players")}
-                className="text-[11px] text-[#93C5FD] hover:underline cursor-pointer"
+                className="text-[11px] text-[var(--color-primary-text)] hover:underline cursor-pointer"
               >
                 Editar atletas
               </button>
@@ -1063,8 +1063,8 @@ export function VisionField3DWorkspace({
                       }}
                       className={`flex w-full items-center justify-between rounded border px-2 py-1.5 text-xs cursor-pointer ${
                         isPrimary || isSecond
-                          ? "border-[#00D1FF] bg-[rgba(0,209,255,0.12)] text-white"
-                          : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-white"
+                          ? "border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-text-primary)]"
+                          : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                       }`}
                     >
                       <span className="inline-flex items-center gap-1.5">
@@ -1125,8 +1125,8 @@ export function VisionField3DWorkspace({
                         onClick={() => onSelectRevision(rev)}
                         className={`flex w-full items-center justify-between rounded border px-2 py-1 text-[10px] font-mono cursor-pointer ${
                           activeRevision?.revision_id === rev.revision_id
-                            ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.16)] text-white"
-                            : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-muted)] hover:text-white"
+                            ? "border-[var(--color-primary-text)] bg-[var(--color-primary-soft)] text-[var(--color-text-primary)]"
+                            : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
                         }`}
                       >
                         <span>

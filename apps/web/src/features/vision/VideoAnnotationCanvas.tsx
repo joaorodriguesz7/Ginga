@@ -921,12 +921,12 @@ export function VideoAnnotationCanvas({
 
       {/* Ação rápida acessível para fechar polígono no toque/mouse */}
       {activeTool === "compactness_polygon" && polygonVertices.length >= 3 && (
-        <div className="pointer-events-auto absolute top-2 right-2 z-20 flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[#2F6BFF] bg-[#0B0E14]/92 px-2.5 py-1.5 text-xs text-white shadow-lg">
+        <div className="pointer-events-auto absolute top-2 right-2 z-20 flex items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-primary)] bg-[#10110F]/92 px-2.5 py-1.5 text-xs text-[#F4F1E8] shadow-lg">
           <span>{polygonVertices.length} vértices</span>
           <button
             type="button"
             onClick={finishPolygon}
-            className="min-h-[32px] rounded bg-[#2F6BFF] px-2.5 font-semibold text-white cursor-pointer"
+            className="min-h-[32px] rounded bg-[var(--color-primary)] px-2.5 font-semibold text-white cursor-pointer"
           >
             Fechar polígono
           </button>

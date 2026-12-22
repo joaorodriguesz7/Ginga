@@ -466,7 +466,7 @@ export function VisionSimulationWorkspace({
       >
         <SimulationBadge />
         <div className="max-w-lg space-y-1.5">
-          <h2 className="font-display text-lg font-bold text-white">
+          <h2 className="font-display text-lg font-bold text-[var(--color-text-primary)]">
             Simulação independente de decisões alternativas
           </h2>
           <p className="text-xs leading-relaxed text-[var(--color-text-secondary)]">
@@ -513,7 +513,7 @@ export function VisionSimulationWorkspace({
                     onClick={() => onSelectSimulation(sim)}
                     className="min-w-0 flex-1 text-left cursor-pointer"
                   >
-                    <p className="truncate text-xs font-semibold text-white">
+                    <p className="truncate text-xs font-semibold text-[var(--color-text-primary)]">
                       {sim.scenario.title}
                     </p>
                     <p className="font-mono text-[10px] text-[var(--color-text-muted)]">
@@ -525,7 +525,7 @@ export function VisionSimulationWorkspace({
                     type="button"
                     aria-label={`Excluir cenário ${sim.scenario.title}`}
                     onClick={() => void onDeleteSimulation(sim.simulation_id)}
-                    className="text-[var(--color-text-muted)] hover:text-[#FCA5A5] p-1 cursor-pointer"
+                    className="text-[var(--color-text-muted)] hover:text-[var(--color-error)] p-1 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -615,8 +615,8 @@ export function VisionSimulationWorkspace({
                 onClick={() => setCompareMode(opt.id)}
                 className={`inline-flex min-h-[34px] items-center gap-1 rounded px-2.5 text-xs font-semibold cursor-pointer ${
                   compareMode === opt.id
-                    ? "bg-[#2F6BFF] text-white"
-                    : "text-[var(--color-text-secondary)] hover:text-white"
+                    ? "bg-[var(--color-primary)] text-white"
+                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
                 {opt.id === "compare" && <GitCompare className="h-3.5 w-3.5" />}
@@ -640,7 +640,7 @@ export function VisionSimulationWorkspace({
       {revisionDiverged && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3.5 py-2 text-xs text-[#FDE68A]"
+          className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-3.5 py-2 text-xs text-[var(--color-warning)]"
         >
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
@@ -674,8 +674,8 @@ export function VisionSimulationWorkspace({
               onClick={() => setTool(item.id)}
               className={`inline-flex min-h-[38px] items-center gap-1.5 rounded border px-2.5 text-xs font-medium cursor-pointer ${
                 tool === item.id
-                  ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.2)] text-white"
-                  : "border-transparent text-[var(--color-text-secondary)] hover:bg-white/5 hover:text-white"
+                  ? "border-[var(--color-primary-text)] bg-[var(--color-primary-soft)] text-[var(--color-text-primary)]"
+                  : "border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
               }`}
             >
               {item.icon}
@@ -690,7 +690,7 @@ export function VisionSimulationWorkspace({
               onChange={(e) =>
                 setPassStyle(e.target.value as SimulatedPass["style"])
               }
-              className="min-h-[36px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-white"
+              className="min-h-[36px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-primary)]"
             >
               <option value="ground">Passe rasteiro</option>
               <option value="lofted">Lançamento</option>
@@ -730,7 +730,7 @@ export function VisionSimulationWorkspace({
           <button
             type="button"
             onClick={handleResetScenario}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reiniciar</span>
@@ -804,7 +804,7 @@ export function VisionSimulationWorkspace({
                     setIsPlaying(false);
                     setSimTimeMs(0);
                   }}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
                 >
                   <SkipBack className="h-3.5 w-3.5" />
                   <span>Início</span>
@@ -818,7 +818,7 @@ export function VisionSimulationWorkspace({
                       Math.min(totalDurationMs, prev + 500)
                     );
                   }}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
                 >
                   <SkipForward className="h-3.5 w-3.5" />
                   <span>+0,5s</span>
@@ -848,8 +848,8 @@ export function VisionSimulationWorkspace({
                   onClick={() => setSelectedActorId(a.actor_id)}
                   className={`min-h-[32px] rounded border px-2 text-xs font-mono cursor-pointer ${
                     selectedActorId === a.actor_id
-                      ? "border-[#00D1FF] bg-[rgba(0,209,255,0.16)] text-white"
-                      : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-white"
+                      ? "border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-text-primary)]"
+                      : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
                   {a.label}
@@ -876,7 +876,7 @@ export function VisionSimulationWorkspace({
                     className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-2 text-[11px] space-y-1"
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="truncate font-semibold text-white">
+                      <span className="truncate font-semibold text-[var(--color-text-primary)]">
                         {act.label ||
                           (act.kind === "pass" && act.pass_style
                             ? PASS_STYLE_LABELS[act.pass_style]
@@ -886,7 +886,7 @@ export function VisionSimulationWorkspace({
                         type="button"
                         aria-label={`Remover ação ${act.label}`}
                         onClick={() => handleRemoveAction(act.action_id)}
-                        className="text-[var(--color-text-muted)] hover:text-[#FCA5A5] cursor-pointer"
+                        className="text-[var(--color-text-muted)] hover:text-[var(--color-error)] cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -906,7 +906,7 @@ export function VisionSimulationWorkspace({
                               start_ms: Math.max(0, Number(e.target.value) * 1000),
                             })
                           }
-                          className="w-14 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1 py-0.5 text-white"
+                          className="w-14 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1 py-0.5 text-[var(--color-text-primary)]"
                         />
                       </label>
                       <label className="flex items-center gap-1 text-[var(--color-text-muted)]">
@@ -926,7 +926,7 @@ export function VisionSimulationWorkspace({
                               ),
                             })
                           }
-                          className="w-14 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1 py-0.5 text-white"
+                          className="w-14 rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-1 py-0.5 text-[var(--color-text-primary)]"
                         />
                       </label>
                     </div>
@@ -944,7 +944,7 @@ export function VisionSimulationWorkspace({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Nome da hipótese (ex.: Infiltração do ponta)..."
-              className="min-h-[38px] w-full rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 text-xs text-white"
+              className="min-h-[38px] w-full rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 text-xs text-[var(--color-text-primary)]"
             />
             <textarea
               rows={2}
@@ -952,7 +952,7 @@ export function VisionSimulationWorkspace({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Explique a decisão alternativa testada..."
-              className="w-full rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 py-1.5 text-xs text-white"
+              className="w-full rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--color-text-primary)]"
             />
             <div className="flex flex-wrap gap-1.5">
               <Button
@@ -977,7 +977,7 @@ export function VisionSimulationWorkspace({
                   type="button"
                   aria-label="Criar novo cenário a partir da revisão ativa"
                   onClick={handleCreateFromActiveRevision}
-                  className="inline-flex min-h-[36px] items-center justify-center rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center justify-center rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -1001,8 +1001,8 @@ export function VisionSimulationWorkspace({
                       onClick={() => onSelectSimulation(sim)}
                       className={`truncate text-left text-[11px] flex-1 cursor-pointer ${
                         sim.simulation_id === currentSim.simulation_id
-                          ? "font-semibold text-[#93C5FD]"
-                          : "text-[var(--color-text-secondary)] hover:text-white"
+                          ? "font-semibold text-[var(--color-primary-text)]"
+                          : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                       }`}
                     >
                       {sim.scenario.title}
@@ -1011,7 +1011,7 @@ export function VisionSimulationWorkspace({
                       type="button"
                       aria-label={`Excluir cenário ${sim.scenario.title}`}
                       onClick={() => void onDeleteSimulation(sim.simulation_id)}
-                      className="text-[var(--color-text-muted)] hover:text-[#FCA5A5] cursor-pointer"
+                      className="text-[var(--color-text-muted)] hover:text-[var(--color-error)] cursor-pointer"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>

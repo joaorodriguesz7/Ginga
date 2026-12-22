@@ -33,7 +33,7 @@ const DynamicVisionField3DScene = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[340px] sm:h-[440px] lg:h-[500px] w-full items-center justify-center rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[#0B0E14] text-xs text-[var(--color-text-secondary)]">
+      <div className="flex h-[340px] sm:h-[440px] lg:h-[500px] w-full items-center justify-center rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-[var(--color-text-secondary)]">
         Carregando cena tática 3D sob demanda...
       </div>
     ),
@@ -271,8 +271,8 @@ export function VisionFieldStage({
                   disabled
                     ? "cursor-not-allowed opacity-40 border-transparent text-[var(--color-text-muted)]"
                     : active
-                      ? "cursor-pointer border-[#2F6BFF] bg-[rgba(47,107,255,0.2)] text-white"
-                      : "cursor-pointer border-transparent text-[var(--color-text-secondary)] hover:bg-white/5 hover:text-white"
+                      ? "cursor-pointer border-[var(--color-primary-text)] bg-[var(--color-primary-soft)] text-[var(--color-text-primary)]"
+                      : "cursor-pointer border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
                 {cam.icon}
@@ -287,7 +287,7 @@ export function VisionFieldStage({
                 setCameraPreset("orbital");
                 setCameraResetNonce((n) => n + 1);
               }}
-              className="inline-flex min-h-[38px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] px-2.5 text-xs text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+              className="inline-flex min-h-[38px] items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] px-2.5 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Restaurar visão</span>
@@ -308,7 +308,7 @@ export function VisionFieldStage({
             <button
               type="button"
               onClick={() => setPrefer2D((v) => !v)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 text-xs text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2.5 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               <Eye className="h-3.5 w-3.5" />
               <span>{prefer2D ? "Voltar ao 3D" : "Vista 2D"}</span>
@@ -403,8 +403,8 @@ export function VisionFieldStage({
             <span className="h-2 w-2 rounded-full bg-[#10B981]" /> Goleiro
           </span>
           {isSimulation ? (
-            <span className="inline-flex items-center gap-1 text-[#67E8F9]">
-              <span className="inline-block h-2 w-2 rotate-45 border border-[#00D1FF]" />
+            <span className="inline-flex items-center gap-1 text-[var(--color-accent)]">
+              <span className="inline-block h-2 w-2 rotate-45 border border-[var(--color-accent)]" />
               Hipótese simulada (tracejado + losango)
             </span>
           ) : (

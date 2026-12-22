@@ -9,7 +9,7 @@ export interface GingaMarkProps {
 /**
  * Símbolo oficial aprovado: 03 — Tactical Field.
  * Reproduz fielmente a geometria do conceito aprovado:
- * - Moldura arredondada do campo em Telemetry Blue (#2F6BFF)
+ * - Moldura arredondada do campo no azul do tema
  * - Linha divisória central e círculo central
  * - Dois nós táticos sólidos em diagonal conectados por trajetória tracejada
  */
@@ -96,7 +96,7 @@ export function GingaLogo({
   const cfg = SIZE_MAP[size];
   return (
     <div className={cn("inline-flex items-center", cfg.gap, className)}>
-      <GingaMark size={cfg.mark} className="text-[var(--color-primary)]" />
+      <GingaMark size={cfg.mark} className="text-[var(--color-focus-ring)]" />
       <div className="flex flex-col">
         <span
           className={cn(

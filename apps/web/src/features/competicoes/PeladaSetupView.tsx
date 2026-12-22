@@ -33,7 +33,6 @@ import {
   IconButton,
   Input,
   SegmentedControl,
-  Surface,
 } from "@/design-system";
 import type { ReusablePlayerPreset } from "@/lib/competicoes/sessionRepository";
 
@@ -122,7 +121,7 @@ export function PeladaSetupView({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[var(--container-lg)] flex-col gap-5 px-4 pt-4 pb-8 sm:px-6 sm:pt-6">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-4 pt-4 pb-8 sm:px-6 lg:px-12 lg:pt-6">
       {/* Topo compacto */}
       <div className="flex items-center justify-between gap-2">
         <Button
@@ -143,15 +142,25 @@ export function PeladaSetupView({
         </Button>
       </div>
 
-      {/* Cabeçalho e seletor rápido de formato */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <span className="font-mono text-[11px] uppercase tracking-[var(--tracking-widest)] text-[var(--color-primary-text)]">
-            Nova Pelada · {session.name}
+      {/* Cabeçalho editorial e seletor rápido de formato */}
+      <div className="flex flex-col gap-3 border-b-2 border-[var(--color-text-primary)] pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <span className="ginga-section-label block">
+            01 / Competições · {session.name}
           </span>
-          <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[var(--color-text-primary)]">
-            Quem vai pro jogo?
-          </h1>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="ginga-task-title">Quem vai pro jogo?</h1>
+            <span
+              className="text-xl sm:text-2xl text-[var(--color-primary-text)]"
+              style={{
+                fontFamily: "var(--font-cover-editorial)",
+                fontStyle: "italic",
+                letterSpacing: "-0.03em",
+              }}
+            >
+              {session.format}
+            </span>
+          </div>
         </div>
         <SegmentedControl
           ariaLabel="Formato da pelada"
@@ -164,140 +173,157 @@ export function PeladaSetupView({
         />
       </div>
 
-      {/* Cadastro ultrarrápido de 1 toque */}
-      <Surface elevation="surface" padding="md" className="flex flex-col gap-3">
-        <form onSubmit={handleAddSingle} className="flex flex-col gap-2.5 sm:flex-row">
-          <div className="flex-1">
-            <Input
-              ref={inputRef}
-              aria-label="Nome ou apelido do jogador"
-              placeholder="Nome ou apelido (ex.: João, Rafinha...)"
-              value={playerName}
-              onChange={(e) => setPlayerName(e.target.value)}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-pressed={newIsFixedGk}
-              onClick={() => setNewIsFixedGk((v) => !v)}
-              className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[var(--radius-md)] border text-xs font-medium cursor-pointer transition-colors ${
-                newIsFixedGk
-                  ? "border-[var(--color-error-border)] bg-[var(--color-error-soft)] text-[#FECACA]"
-                  : "border-[var(--color-border-default)] bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)]"
-              }`}
-            >
-              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Goleiro</span>
-            </button>
+      {/* Painel unificado: cadastro + colar nomes + contagem + goleiros + próxima ação válida */}
+      <div className="grid grid-cols-1 gap-5 border-b border-[var(--color-border-subtle)] pb-5 lg:grid-cols-12 lg:items-start">
+        <div className="flex flex-col gap-3 lg:col-span-7 lg:border-r lg:border-[var(--color-border-subtle)] lg:pr-8">
+          <form onSubmit={handleAddSingle} className="flex flex-col gap-2.5 sm:flex-row">
+            <div className="flex-1">
+              <Input
+                ref={inputRef}
+                aria-label="Nome ou apelido do jogador"
+                placeholder="Nome ou apelido (ex.: João, Rafinha...)"
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={newIsFixedGk}
+                onClick={() => setNewIsFixedGk((v) => !v)}
+                className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[var(--radius-md)] border text-xs font-medium cursor-pointer transition-colors ${
+                  newIsFixedGk
+                    ? "border-[var(--color-error-border)] bg-[var(--color-error-soft)] text-[var(--color-error)]"
+                    : "border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)]"
+                }`}
+              >
+                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Goleiro</span>
+              </button>
+              <Button
+                type="submit"
+                variant={missingCount > 0 && playerName.trim() ? "primary" : "secondary"}
+                size="md"
+                leftIcon={<Plus className="h-4 w-4" />}
+                disabled={!playerName.trim()}
+              >
+                Adicionar
+              </Button>
+            </div>
+          </form>
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              leftIcon={<Plus className="h-4 w-4" />}
-              disabled={!playerName.trim()}
+              variant={missingCount > 0 ? "primary" : "secondary"}
+              size="sm"
+              leftIcon={<ClipboardList className="h-3.5 w-3.5" />}
+              onClick={() => setBulkSheetOpen(true)}
             >
-              Adicionar
+              Colar lista de nomes
             </Button>
-          </div>
-        </form>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button
-            variant="subtle"
-            size="sm"
-            leftIcon={<ClipboardList className="h-3.5 w-3.5" />}
-            onClick={() => setBulkSheetOpen(true)}
-          >
-            Colar lista de nomes
-          </Button>
-          <span className="font-mono text-xs text-[var(--color-text-secondary)] tabular-nums">
-            {availableCount} {availableCount === 1 ? "jogador" : "jogadores"} ·{" "}
-            {session.players.filter((p) => p.isFixedGoalkeeper).length} goleiro(s) fixo(s)
-          </span>
-        </div>
-
-        {/* Reutilização em 1 toque de sessões anteriores */}
-        {unusedReusable.length > 0 && (
-          <div className="flex flex-col gap-1.5 border-t border-[var(--color-border-subtle)] pt-3">
-            <span className="font-mono text-[10px] uppercase tracking-[var(--tracking-wide)] text-[var(--color-text-muted)]">
-              Reutilizar de peladas anteriores (1 toque)
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {unusedReusable.slice(0, 14).map((preset) => (
-                <button
-                  key={preset.name}
-                  type="button"
-                  onClick={() =>
-                    onChangeSession(
-                      addPlayerToSession(session, {
-                        name: preset.name,
-                        isFixedGoalkeeper: preset.isFixedGoalkeeper,
-                        canPlayGoalkeeper: preset.canPlayGoalkeeper,
-                      })
-                    )
-                  }
-                  className="inline-flex items-center gap-1 min-h-[34px] px-2.5 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-xs text-[var(--color-text-primary)] hover:border-[var(--color-primary-border)] cursor-pointer"
-                >
-                  <UserPlus className="h-3 w-3 text-[var(--color-primary-text)]" aria-hidden="true" />
-                  <span>{preset.name}</span>
-                  {preset.isFixedGoalkeeper && (
-                    <span className="font-mono text-[10px] text-[#FCA5A5]">GOL</span>
-                  )}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--color-text-secondary)] tabular-nums">
+              <span>
+                <strong className="text-[var(--color-text-primary)]">{availableCount}</strong>{" "}
+                {availableCount === 1 ? "disponível" : "disponíveis"}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                <strong className="text-[var(--color-text-primary)]">
+                  {session.players.filter((p) => p.isFixedGoalkeeper).length}
+                </strong>{" "}
+                goleiro(s) fixo(s)
+              </span>
             </div>
           </div>
-        )}
-      </Surface>
 
-      {/* Status de capacidade e sugestão honesta de formato */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] bg-[var(--color-bg-surface)] px-4 py-3 border border-[var(--color-border-subtle)]">
-        <div className="flex flex-col gap-0.5">
-          {missingCount > 0 ? (
-            <>
-              <span className="text-sm font-semibold text-[#FCD34D]">
-                Faltam {missingCount} {missingCount === 1 ? "jogador" : "jogadores"} para iniciar
+          {/* Reutilização em 1 toque de sessões anteriores */}
+          {unusedReusable.length > 0 && (
+            <div className="flex flex-col gap-1.5 border-t border-[var(--color-border-subtle)] pt-3">
+              <span className="font-mono text-[10px] uppercase tracking-[var(--tracking-wide)] text-[var(--color-text-muted)]">
+                Reutilizar de peladas anteriores (1 toque)
               </span>
-              <span className="text-xs text-[var(--color-text-secondary)]">
-                Formato {session.format} exige no mínimo {minPlayers} atletas ({teamCap} por equipe).
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="text-sm font-semibold text-[#6EE7B7]">
-                Pronto para sortear ({availableCount} atletas)
-              </span>
-              <span className="text-xs text-[var(--color-text-secondary)]">
-                {Math.floor(availableCount / teamCap)} equipe(s) completa(s) de {teamCap}
-                {availableCount % teamCap > 0
-                  ? ` + ${availableCount % teamCap} em rodízio/próxima equipe`
-                  : " · sem reservas"}
-                .
-              </span>
-            </>
+              <div className="flex flex-wrap gap-1.5">
+                {unusedReusable.slice(0, 14).map((preset) => (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() =>
+                      onChangeSession(
+                        addPlayerToSession(session, {
+                          name: preset.name,
+                          isFixedGoalkeeper: preset.isFixedGoalkeeper,
+                          canPlayGoalkeeper: preset.canPlayGoalkeeper,
+                        })
+                      )
+                    }
+                    className="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-xs text-[var(--color-text-primary)] hover:border-[var(--color-primary-border)] cursor-pointer"
+                  >
+                    <UserPlus
+                      className="h-3 w-3 text-[var(--color-primary-text)]"
+                      aria-hidden="true"
+                    />
+                    <span>{preset.name}</span>
+                    {preset.isFixedGoalkeeper && (
+                      <span className="font-mono text-[10px] text-[var(--color-error)]">
+                        GOL
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {canSwitchTo5v5 && (
+        {/* Status de capacidade e próxima ação dominante */}
+        <div className="flex flex-col justify-between gap-4 lg:col-span-5 lg:pl-2">
+          <div className="flex flex-col gap-1">
+            {missingCount > 0 ? (
+              <>
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-warning)]">
+                  Faltam {missingCount} {missingCount === 1 ? "jogador" : "jogadores"} para iniciar
+                </span>
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  Formato {session.format} exige no mínimo {minPlayers} atletas ({teamCap} por equipe).
+                </p>
+              </>
+            ) : (
+              <>
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--color-success)]">
+                  Pronto para sortear ({availableCount} atletas)
+                </span>
+                <p className="text-sm text-[var(--color-text-secondary)]">
+                  {Math.floor(availableCount / teamCap)} equipe(s) completa(s) de {teamCap}
+                  {availableCount % teamCap > 0
+                    ? ` + ${availableCount % teamCap} em rodízio/próxima equipe`
+                    : " · sem reservas"}
+                  .
+                </p>
+              </>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {canSwitchTo5v5 && (
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => handleFormatChange("5+1")}
+              >
+                Mudar para 5+1
+              </Button>
+            )}
             <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleFormatChange("5+1")}
+              variant="primary"
+              size="lg"
+              fullWidth={!canSwitchTo5v5}
+              leftIcon={<Shuffle className="h-4 w-4" />}
+              disabled={missingCount > 0}
+              onClick={onDrawTeams}
             >
-              Mudar para 5+1
+              Sortear equipes
             </Button>
-          )}
-          <Button
-            variant="primary"
-            size="lg"
-            leftIcon={<Shuffle className="h-4 w-4" />}
-            disabled={missingCount > 0}
-            onClick={onDrawTeams}
-          >
-            Sortear equipes
-          </Button>
+          </div>
         </div>
       </div>
 
@@ -362,7 +388,7 @@ export function PeladaSetupView({
                       }
                       className={`min-h-[34px] px-2 rounded-[var(--radius-sm)] border font-mono text-[10px] font-semibold cursor-pointer ${
                         player.isFixedGoalkeeper
-                          ? "border-[var(--color-error-border)] bg-[var(--color-error-soft)] text-[#FECACA]"
+                          ? "border-[var(--color-error-border)] bg-[var(--color-error-soft)] text-[var(--color-error)]"
                           : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-muted)]"
                       }`}
                     >
@@ -381,7 +407,7 @@ export function PeladaSetupView({
                         }
                         className={`min-h-[34px] px-2 rounded-[var(--radius-sm)] border font-mono text-[10px] cursor-pointer ${
                           player.canPlayGoalkeeper
-                            ? "border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] text-[#FDE68A]"
+                            ? "border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] text-[var(--color-warning)]"
                             : "border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] text-[var(--color-text-muted)]"
                         }`}
                       >
@@ -402,7 +428,7 @@ export function PeladaSetupView({
                       size="sm"
                       variant="ghost"
                       label={`Remover ${player.name}`}
-                      icon={<Trash2 className="h-3.5 w-3.5 text-[#FCA5A5]" />}
+                      icon={<Trash2 className="h-3.5 w-3.5 text-[var(--color-error)]" />}
                       onClick={() =>
                         onChangeSession(removePlayerFromSession(session, player.id))
                       }

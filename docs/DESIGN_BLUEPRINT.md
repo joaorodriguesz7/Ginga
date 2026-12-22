@@ -19,27 +19,27 @@ O GINGA adota uma linguagem visual autoral, esportiva, editorial e tecnológica,
 ## 2. Logotipo Oficial: `03 — Tactical Field`
 
 - **Símbolo aprovado**: preservado fielmente a partir do conceito visual fornecido pelo autor (`03 — Tactical Field`) e vetorizado em SVG em [`GingaLogo.tsx`](../apps/web/src/design-system/brand/GingaLogo.tsx):
-  - Moldura retangular de campo com cantos arredondados em **Telemetry Blue** (`#2F6BFF`).
+  - Moldura retangular de campo com cantos arredondados no azul de foco do tema.
   - Linha central vertical e círculo central vazado.
   - Dois nós circulares sólidos em diagonal (superior esquerdo e inferior direito) conectados por linha tracejada atravessando o centro — simbolizando leitura espacial, passe e decisão tática.
-- **Assinatura tipográfica**: wordmark `GINGA` em **Satoshi Bold** (`letter-spacing: 0.10em`, caixa alta, `#F1F5F9`).
+- **Assinatura tipográfica**: wordmark `GINGA` em **Satoshi Bold** (`letter-spacing: 0.10em`, caixa alta, `--color-text-primary`).
 - **Variantes permitidas**: assinatura completa (`GingaLogo`), símbolo isolado (`GingaMark`), e versão monocromática clara para fundos escuros editoriais.
 
 ---
 
 ## 3. Paleta Oficial e Uso Controlado
 
-| Papel | Cor Base | Token | Regra de Uso |
-| :--- | :---: | :--- | :--- |
-| **Background principal** | `#0B0E14` | `--color-bg-canvas` | Fundo global; base de contraste de toda a plataforma. |
-| **Superfície primária** | `#131822` | `--color-bg-surface` | Cards, painéis e barras; nunca aplicar vidro sobre tudo. |
-| **Superfície elevada** | `#19202D` | `--color-bg-surface-elevated` | Popovers, menus, modais e itens ativos. |
-| **Primário — Telemetry Blue** | `#2F6BFF` | `--color-primary` | Ação principal, foco visível, símbolo e estados ativos. |
-| **Acento — Cyan Telemetry** | `#00D1FF` | `--color-accent` | **Uso estritamente seletivo**: hipóteses simuladas (`SimulationBadge`), vetores táticos e corredores destacados. |
-| **Linhas e eixos** | `#64748B` | `--color-axis-line` | Bordas sutis (`20%`–`32%` opacidade), divisores e grades técnicas. |
-| **Sucesso / Observado** | `#10B981` | `--color-success` | Calibração `valid`, procedência `observed`, confirmações. |
-| **Alerta / Estimado** | `#F59E0B` | `--color-warning` | Calibração `degraded`, procedência `estimated`, arbitragem. |
-| **Erro / Indisponível** | `#EF4444` | `--color-error` | Falha *fail-closed* (`unavailable`), ações destrutivas, goleiro/contraste. |
+A capa, a navegação, as ferramentas e os diálogos usam um único tema. A primeira visita abre no claro. O botão “Modo escuro” salva apenas a escolha em `ginga.theme.v1`. A preferência de movimento é independente. Sem armazenamento, a escolha dura até a recarga.
+
+| Uso | Claro | Escuro |
+| --- | --- | --- |
+| Fundo | #F4F1E8 | #10110F |
+| Superfície | #FCFAF3 | #191B18 |
+| Tinta | #121412 | #F4F1E8 |
+| Ação com texto branco | #124CF0 | #2155E8 |
+| Texto de ação | #0C3DC3 | #A1BDFF |
+
+O tema altera a interface. Mantenha vídeo, identificação das equipes, anotações, gramado, indicadores de integridade e iluminação fora de filtros globais. A prancha de estudo e as legendas sobre mídia escura mantêm contraste próprio com `data-ginga-media`. Cores de estado acompanham texto e símbolos.
 
 ---
 
@@ -70,11 +70,11 @@ Extraídos das referências oficiais (Apple, Linear, Mobbin, Cosmos, Awwwards, 6
 
 ---
 
-## 7. Capa Fotográfica Editorial Isolada na Home (`/`) — Fase 7 v2
+## 7. Identidade Editorial Unificada nas Quatro Rotas (Fase 7)
 
-A rota inicial (`/`) adota um tema editorial brasileiro isolado sob `[data-ginga-home]`, preservando o tema escuro *Deep Carbon & Telemetry Blue* nos ambientes de trabalho (`/competicoes`, `/playbook`, `/vision`):
+A linguagem editorial da capa fotográfica — papel quente (`#F4F1E8`) no modo claro padrão, carvão editorial (`#10110F`) no modo escuro opcional, tipografia **Barlow Condensed Bold** em títulos e numerais monumentais, **Bodoni Moda Italic** em destaques curtos e citações, **Inter** para leitura operacional e filetes de `1 px` no lugar de excesso de cartões — estende-se de ponta a ponta às telas de entrada e às telas internas dos três pilares. A área do abraço abaixo da dobra na Home preserva fundo escuro nos dois temas.
 
-- **Paleta isolada da capa**: papel quente `#F4F1E8` (`--cover-paper`), tinta `#121412` (`--cover-ink`), azul editorial `#124CF0` (`--cover-blue`), filetes de `1 px` (`rgba(22, 25, 21, 0.26)`) e passagem limpa abaixo da dobra para fundo escuro `#10110F` (`#arquibancada`) com scrim de contraste AA+ e ouro suave `#F1CC5A`.
-- **Tipografia exclusiva da capa** (auto-hospedada em `apps/web/public/fonts/cover/` com licenças SIL OFL 1.1): **Barlow Condensed Bold** para os nomes dos capítulos (`COMPETIÇÕES`, `VISION`, `PLAYBOOK`) e **Bodoni Moda Italic** para o slogan *"Da várzea à prancheta."* e a chamada *"Inteligência para quem vive o jogo."*, combinadas à **Inter** local para apoio e navegação.
-- **Identidade preservada**: a barra de navegação única da capa utiliza o símbolo oficial [`GingaMark`](../apps/web/src/design-system/brand/GingaLogo.tsx) (`03 — Tactical Field`), enquanto o letreiro vetorial `GINGA` e o selo circular `FUTEBOL BRASILEIRO ✦ GINGA ✦` (exclusivo de desktop) atuam apenas como tratamento editorial da abertura.
-- **Perfil leve no celular e isolamento de assets**: em `320–430 px` e dispositivos `pointer: coarse`, selo, grão estático, abertura animada e recortes laterais da segunda seção não são montados (`0 bytes` de arte exclusiva do desktop no celular). Procedência completa e regra de isolamento dos assets ilustrativos documentadas em [`docs/ASSETS.md`](./ASSETS.md).
+- **Competições (`/competicoes`)**: entrada com seleção de formato (`5+1` / `6+1`) sincronizada ao diagrama tático (oculto quando há sessão em andamento) e telas internas redesenhadas — criação/elenco, equipes sorteadas com empréstimos e rodízio, **Placar ao vivo** monumental (confronto 2/3 + fila/goleiros/empréstimos 1/3 no desktop; relógio, placar, botões `+ Gol`, `- Corrigir um gol`, `Pausar`/`Desfazer`/`Encerrar` e painel expansível acima da barra inferior no celular sem rolagem), entre jogos e resumo final.
+- **Vision (`/vision`)**: entrada com o recorte do drible exclusivo de desktop e editor interno unificado nos três modos (`01 Vídeo`, `02 Campo 3D`, `03 Simulação`), com abas sublinhadas, barra de ferramentas enxuta em linha única (`Mais +` para ferramentas secundárias), vídeo dominante `object-contain`, linha do tempo acoplada com status explícito de quadro confirmado vs. tempo aproximado, coluna lateral de `Momentos` / `Assistência IA` separada por filete e controles mobile compactos com `BottomSheet` para edição de nota. Trocar de tema preserva vídeo, instante, anotações e revisão espacial.
+- **Playbook (`/playbook` e `/playbook/[slug]`)**: acervo organizado em índice editorial `1970 — 2026` à esquerda (gaveta pesquisável no celular) e área de leitura à direita com foto histórica (18 verificadas + 12 pendentes em placa tipográfica editorial), prancheta 2D dominante fora de caixas escuras auxiliares (apenas o gramado `105×68 m` permanece em `data-ginga-media`) e aula em 12 passos com faixa de 3 capítulos sublinhada e lista de passos em filete.
+- **Identidade e barra inferior preservadas**: navegação única na capa com [`GingaMark`](../apps/web/src/design-system/brand/GingaLogo.tsx) (`03 — Tactical Field`), barra inferior mobile plana com indicador superior azul de `2,5 px`, e perfil leve no celular (`0 bytes` de arte exclusiva do desktop em `320–430 px` e `pointer: coarse`). Procedência e isolamento de assets em [`docs/ASSETS.md`](./ASSETS.md).

@@ -620,7 +620,7 @@ export function VisionAssistancePanel({
       <div className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-text-primary)]">
-            <Cpu className="h-3.5 w-3.5 text-[#60A5FA]" aria-hidden="true" />
+            <Cpu className="h-3.5 w-3.5 text-[var(--color-primary-text)]" aria-hidden="true" />
             <span>Motor local (127.0.0.1)</span>
           </div>
           <Badge
@@ -649,7 +649,7 @@ export function VisionAssistancePanel({
             <p className="text-[11px] leading-relaxed text-[var(--color-text-secondary)]">
               Opcional. O editor manual segue 100% ativo offline. Para usar
               detecção assistida local, inicie o motor em{" "}
-              <code className="font-mono text-[10px] text-[#93C5FD]">
+              <code className="font-mono text-[10px] text-[var(--color-primary-text)]">
                 {LOCAL_VISION_ENGINE_ORIGIN}
               </code>{" "}
               e informe o token efêmero exibido no terminal.
@@ -669,13 +669,13 @@ export function VisionAssistancePanel({
                   onChange={(e) => setSessionToken(e.target.value)}
                   autoComplete="off"
                   spellCheck={false}
-                  className="min-h-[40px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] pl-8 pr-8 font-mono text-[11px] text-white placeholder:text-[var(--color-text-muted)]"
+                  className="min-h-[40px] w-full rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] pl-8 pr-8 font-mono text-[11px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
                 />
                 <button
                   type="button"
                   aria-label={showToken ? "Ocultar token" : "Mostrar token"}
                   onClick={() => setShowToken((v) => !v)}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-muted)] hover:text-white cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] cursor-pointer"
                 >
                   {showToken ? (
                     <EyeOff className="h-3.5 w-3.5" />
@@ -689,7 +689,7 @@ export function VisionAssistancePanel({
             {connectionError && (
               <div
                 role="alert"
-                className="flex items-start gap-1.5 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-2.5 py-2 text-[11px] text-[#FECACA]"
+                className="flex items-start gap-1.5 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-2.5 py-2 text-[11px] text-[var(--color-error)]"
               >
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                 <span>{connectionError}</span>
@@ -710,7 +710,7 @@ export function VisionAssistancePanel({
             <button
               type="button"
               onClick={() => setShowSetupGuide((v) => !v)}
-              className="inline-flex items-center justify-between text-[11px] text-[#93C5FD] hover:underline cursor-pointer pt-0.5"
+              className="inline-flex items-center justify-between text-[11px] text-[var(--color-primary-text)] hover:underline cursor-pointer pt-0.5"
             >
               <span className="inline-flex items-center gap-1">
                 <Terminal className="h-3 w-3" />
@@ -724,7 +724,7 @@ export function VisionAssistancePanel({
             </button>
 
             {showSetupGuide && (
-              <div className="rounded border border-[var(--color-border-subtle)] bg-[#0B0E14] p-2.5 font-mono text-[10px] leading-relaxed text-[var(--color-text-secondary)] space-y-1">
+              <div className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-2.5 font-mono text-[10px] leading-relaxed text-[var(--color-text-secondary)] space-y-1">
                 <p className="text-[var(--color-text-primary)]">
                   # 1. Ative o ambiente em services/vision-engine
                 </p>
@@ -749,7 +749,7 @@ export function VisionAssistancePanel({
               <button
                 type="button"
                 onClick={handleDisconnect}
-                className="inline-flex items-center gap-1 text-[11px] text-[var(--color-text-muted)] hover:text-white cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] cursor-pointer"
               >
                 <PlugZap className="h-3 w-3" />
                 Desconectar
@@ -759,7 +759,7 @@ export function VisionAssistancePanel({
             {report.status === "degraded" && (
               <div
                 role="status"
-                className="rounded border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] p-2.5 text-[11px] text-[#FDE68A]"
+                className="rounded border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] p-2.5 text-[11px] text-[var(--color-warning)]"
               >
                 <p className="font-semibold">
                   Assistência indisponível (modo degradado)
@@ -768,7 +768,7 @@ export function VisionAssistancePanel({
                   {report.degraded_reason ??
                     "Pesos locais ausentes. Posicione rf-detr-small.pth em data/models/ e reconecte."}
                 </p>
-                <p className="mt-1 text-[10px] text-[#FDE68A]/80">
+                <p className="mt-1 text-[10px] text-[var(--color-warning)]/80">
                   O editor manual de desenhos e momentos permanece integralmente
                   disponível.
                 </p>
@@ -810,7 +810,7 @@ export function VisionAssistancePanel({
                       value={segmentWindowSec}
                       onChange={(e) => setSegmentWindowSec(Number(e.target.value))}
                       disabled={isRunningJob}
-                      className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-white"
+                      className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-primary)]"
                     >
                       <option value={2}>2 segundos</option>
                       <option value={3}>3 segundos</option>
@@ -827,7 +827,7 @@ export function VisionAssistancePanel({
                       value={sampleFps}
                       onChange={(e) => setSampleFps(Number(e.target.value))}
                       disabled={isRunningJob}
-                      className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-white"
+                      className="min-h-[34px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-2 text-xs text-[var(--color-text-primary)]"
                     >
                       <option value={2}>2 fps (leve M1)</option>
                       <option value={4}>4 fps (padrão)</option>
@@ -857,7 +857,7 @@ export function VisionAssistancePanel({
         {activeJob && (
           <div className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] p-2.5 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[10px] uppercase text-[#93C5FD]">
+              <span className="font-mono text-[10px] uppercase text-[var(--color-primary-text)]">
                 {activeJob.status === "running" || activeJob.status === "queued"
                   ? `Em andamento · ${Math.round(activeJob.progress_pct)}%`
                   : activeJob.status === "completed"
@@ -870,7 +870,7 @@ export function VisionAssistancePanel({
                 <button
                   type="button"
                   onClick={() => void handleCancelActiveJob()}
-                  className="inline-flex min-h-[28px] items-center gap-1 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-2 text-[11px] font-medium text-[#FECACA] cursor-pointer"
+                  className="inline-flex min-h-[28px] items-center gap-1 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-2 text-[11px] font-medium text-[var(--color-error)] cursor-pointer"
                 >
                   <X className="h-3 w-3" />
                   Cancelar
@@ -894,7 +894,7 @@ export function VisionAssistancePanel({
         {jobError && (
           <div
             role="alert"
-            className="flex flex-col gap-2 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] p-2.5 text-[11px] text-[#FECACA]"
+            className="flex flex-col gap-2 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] p-2.5 text-[11px] text-[var(--color-error)]"
           >
             <div className="flex items-start gap-1.5">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
@@ -930,7 +930,7 @@ export function VisionAssistancePanel({
       {segmentResult && (
         <div className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] p-2.5">
           {segmentResult.camera_cuts.length > 0 && (
-            <div className="rounded border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-2.5 py-2 text-[11px] text-[#FDE68A]">
+            <div className="rounded border border-[var(--color-warning-border)] bg-[var(--color-warning-soft)] px-2.5 py-2 text-[11px] text-[var(--color-warning)]">
               <p className="inline-flex items-center gap-1 font-semibold">
                 <Scissors className="h-3.5 w-3.5" />
                 Corte(s) de câmera detectado(s) — rastros reiniciados
@@ -949,7 +949,7 @@ export function VisionAssistancePanel({
             <span className="font-mono text-[10px] uppercase text-[var(--color-text-muted)]">
               Quadros do trecho ({segmentResult.frames.length})
             </span>
-            <span className="font-mono text-[10px] text-[#93C5FD]">
+            <span className="font-mono text-[10px] text-[var(--color-primary-text)]">
               {formatMs(segmentResult.start_ms)} – {formatMs(segmentResult.end_ms)}
             </span>
           </div>
@@ -961,8 +961,8 @@ export function VisionAssistancePanel({
                 onClick={() => handleSelectSegmentFrame(idx)}
                 className={`min-h-[30px] rounded px-2 font-mono text-[10px] border cursor-pointer ${
                   activeSegmentFrameIdx === idx
-                    ? "border-[#2F6BFF] bg-[rgba(47,107,255,0.22)] text-white"
-                    : "border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:text-white"
+                    ? "border-[var(--color-primary-text)] bg-[var(--color-primary-soft)] text-[var(--color-text-primary)]"
+                    : "border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
                 {formatMs(fr.timestamp_ms)} · {fr.camera_shot_id} ({fr.detections.length})
@@ -992,7 +992,7 @@ export function VisionAssistancePanel({
             <button
               type="button"
               onClick={ctx.onToggleAssistedLayer}
-              className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-border-subtle)] px-2 text-[10px] text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+              className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-border-subtle)] px-2 text-[10px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               {ctx.showAssistedLayer ? (
                 <>
@@ -1007,7 +1007,7 @@ export function VisionAssistancePanel({
             <button
               type="button"
               onClick={ctx.onStartManualBoxTool}
-              className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[#2F6BFF]/60 bg-[rgba(47,107,255,0.14)] px-2 text-[10px] font-medium text-[#93C5FD] hover:text-white cursor-pointer"
+              className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-primary-text)]/60 bg-[var(--color-primary-soft)] px-2 text-[10px] font-medium text-[var(--color-primary-text)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               <SquarePlus className="h-3 w-3" />+ Jogador
             </button>
@@ -1039,7 +1039,7 @@ export function VisionAssistancePanel({
                   key={det.detection_id}
                   className={`flex flex-col gap-1.5 rounded border p-2 text-xs transition-colors ${
                     selected
-                      ? "border-[#00D1FF] bg-[rgba(0,209,255,0.08)]"
+                      ? "border-[var(--color-accent)] bg-[var(--color-accent-soft)]"
                       : "border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)]"
                   } ${rejected ? "opacity-55" : ""}`}
                 >
@@ -1053,7 +1053,7 @@ export function VisionAssistancePanel({
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: TEAM_DOT_COLORS[det.team_id] }}
                       />
-                      <span className="truncate font-semibold text-white">
+                      <span className="truncate font-semibold text-[var(--color-text-primary)]">
                         {det.track_id ?? "Sem track (pontual/Q0)"}
                       </span>
                     </button>
@@ -1076,7 +1076,7 @@ export function VisionAssistancePanel({
                           e.target.value as TeamId
                         )
                       }
-                      className="min-h-[30px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-1.5 text-[11px] text-white"
+                      className="min-h-[30px] rounded border border-[var(--color-border-subtle)] bg-[var(--color-bg-canvas)] px-1.5 text-[11px] text-[var(--color-text-primary)]"
                     >
                       <option value="team_a">Time A</option>
                       <option value="team_b">Time B</option>
@@ -1091,7 +1091,7 @@ export function VisionAssistancePanel({
                       onClick={() =>
                         handleReviewAction(det.detection_id, "confirm")
                       }
-                      className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-success-border)] bg-[var(--color-success-soft)] px-2 text-[10px] font-medium text-[#A7F3D0] cursor-pointer"
+                      className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-success-border)] bg-[var(--color-success-soft)] px-2 text-[10px] font-medium text-[var(--color-success)] cursor-pointer"
                     >
                       <Check className="h-3 w-3" />
                       Confirmar
@@ -1109,7 +1109,7 @@ export function VisionAssistancePanel({
                           tone: "info",
                         });
                       }}
-                      className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-border-subtle)] px-2 text-[10px] text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+                      className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-border-subtle)] px-2 text-[10px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
                     >
                       <SlidersHorizontal className="h-3 w-3" />
                       Ajustar
@@ -1121,7 +1121,7 @@ export function VisionAssistancePanel({
                       onClick={() =>
                         handleReviewAction(det.detection_id, "reject")
                       }
-                      className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-2 text-[10px] text-[#FECACA] cursor-pointer"
+                      className="inline-flex min-h-[30px] items-center gap-1 rounded border border-[var(--color-error-border)] bg-[var(--color-error-soft)] px-2 text-[10px] text-[var(--color-error)] cursor-pointer"
                     >
                       <X className="h-3 w-3" />
                       Rejeitar
@@ -1139,10 +1139,10 @@ export function VisionAssistancePanel({
             <button
               type="button"
               onClick={() => setShowHistory((v) => !v)}
-              className="flex w-full items-center justify-between text-[11px] text-[var(--color-text-secondary)] hover:text-white cursor-pointer"
+              className="flex w-full items-center justify-between text-[11px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
             >
               <span className="inline-flex items-center gap-1">
-                <History className="h-3.5 w-3.5 text-[#60A5FA]" />
+                <History className="h-3.5 w-3.5 text-[var(--color-primary-text)]" />
                 Auditoria 2D ({ctx.assistedRaw.length} brutas ·{" "}
                 {ctx.correctionHistory2d.length} correção(ões))
               </span>

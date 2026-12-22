@@ -83,12 +83,22 @@ function writeLocalStorageList(sessions: PeladaSession[]): boolean {
   }
 }
 
+const CLIENT_TAB_ID =
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `tab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
 function broadcastChange(sessionId: string, revision: number): void {
   if (typeof window === "undefined") return;
   try {
     if (typeof BroadcastChannel !== "undefined") {
       const ch = new BroadcastChannel(SYNC_CHANNEL);
-      ch.postMessage({ type: "session_updated", sessionId, revision });
+      ch.postMessage({
+        type: "session_updated",
+        sessionId,
+        revision,
+        senderId: CLIENT_TAB_ID,
+      });
       ch.close();
     }
   } catch {
@@ -102,7 +112,11 @@ export function subscribeCrossTabSync(onRemoteUpdate: () => void): () => void {
   try {
     if (typeof BroadcastChannel !== "undefined") {
       channel = new BroadcastChannel(SYNC_CHANNEL);
-      channel.onmessage = () => onRemoteUpdate();
+      channel.onmessage = (ev: MessageEvent) => {
+        const data = ev.data as { senderId?: string } | null;
+        if (data?.senderId === CLIENT_TAB_ID) return;
+        onRemoteUpdate();
+      };
     }
   } catch {
     channel = null;

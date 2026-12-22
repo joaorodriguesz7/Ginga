@@ -92,15 +92,15 @@ const BADGE_CLASSES: Record<BadgeTone, string> = {
   neutral:
     "bg-[var(--color-bg-surface-elevated)] text-[var(--color-text-secondary)] border-[var(--color-border-default)]",
   primary:
-    "bg-[var(--color-primary-soft)] text-[#93B4FF] border-[var(--color-primary-border)]",
+    "bg-[var(--color-primary-soft)] text-[var(--color-primary-text)] border-[var(--color-primary-border)]",
   accent:
-    "bg-[var(--color-accent-soft)] text-[#67E8F9] border-[var(--color-accent-border)]",
+    "bg-[var(--color-accent-soft)] text-[var(--color-accent)] border-[var(--color-accent-border)]",
   success:
-    "bg-[var(--color-success-soft)] text-[#6EE7B7] border-[var(--color-success-border)]",
+    "bg-[var(--color-success-soft)] text-[var(--color-success)] border-[var(--color-success-border)]",
   warning:
-    "bg-[var(--color-warning-soft)] text-[#FCD34D] border-[var(--color-warning-border)]",
+    "bg-[var(--color-warning-soft)] text-[var(--color-warning)] border-[var(--color-warning-border)]",
   error:
-    "bg-[var(--color-error-soft)] text-[#FCA5A5] border-[var(--color-error-border)]",
+    "bg-[var(--color-error-soft)] text-[var(--color-error)] border-[var(--color-error-border)]",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -304,6 +304,7 @@ export interface NumberDisplayProps {
   unit?: string;
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
+  valueClassName?: string;
 }
 
 const NUMBER_SIZES = {
@@ -319,6 +320,7 @@ export function NumberDisplay({
   unit,
   size = "md",
   className,
+  valueClassName,
 }: NumberDisplayProps) {
   const formatted = String(value);
   const numeric = typeof value === "number" ? value : Number(value);
@@ -347,7 +349,8 @@ export function NumberDisplay({
           data-number-value={formatted}
           className={cn(
             "inline-flex items-center font-mono font-semibold tabular-nums tracking-tight text-[var(--color-text-primary)] leading-none",
-            NUMBER_SIZES[size]
+            NUMBER_SIZES[size],
+            valueClassName
           )}
         >
           {chars.map((char, idx) => {
@@ -362,7 +365,7 @@ export function NumberDisplay({
             return (
               <span
                 key={`pos-${placeFromRight}`}
-                className="relative inline-flex h-[1.08em] min-w-[0.62em] items-center justify-center overflow-hidden"
+                className="relative inline-flex h-[1.06em] min-w-[0.52em] items-center justify-center overflow-hidden"
               >
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span
@@ -371,7 +374,7 @@ export function NumberDisplay({
                     animate={{ y: "0%", opacity: 1 }}
                     exit={{ y: direction > 0 ? "-88%" : "88%", opacity: 0 }}
                     transition={{
-                      duration: 0.14,
+                      duration: 0.16,
                       ease: [0.19, 0.93, 0.24, 1],
                     }}
                     className="inline-block"
@@ -462,12 +465,12 @@ export function ErrorState({
     >
       <div className="flex items-start gap-3">
         <AlertTriangle
-          className="h-5 w-5 text-[#FCA5A5] shrink-0 mt-0.5"
+          className="h-5 w-5 text-[var(--color-error)] shrink-0 mt-0.5"
           aria-hidden="true"
         />
         <div>
-          <h3 className="text-sm font-semibold text-[#FECACA]">{title}</h3>
-          <p className="mt-0.5 text-xs text-[#FCA5A5]/90 leading-relaxed">
+          <h3 className="text-sm font-semibold text-[var(--color-error)]">{title}</h3>
+          <p className="mt-0.5 text-xs text-[var(--color-error)]/90 leading-relaxed">
             {description}
           </p>
         </div>

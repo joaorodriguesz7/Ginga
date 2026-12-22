@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { FlaskConical } from "lucide-react";
 import { motion } from "motion/react";
 import { GingaLogo, GINGA_TRANSITIONS } from "@/design-system";
+import { ThemeToggle } from "./ThemeToggle";
 import { cn } from "@/lib/cn";
 import { isNavItemActive, PRIMARY_NAV_ITEMS } from "./navigation";
 
@@ -28,13 +29,11 @@ export function AppHeader({ showDesignLabLink = false }: AppHeaderProps) {
     <header
       className={cn(
         "sticky top-0 z-[var(--z-sticky)] w-full transition-[background-color,border-color,box-shadow] duration-[var(--duration-micro)]",
-        "supports-[backdrop-filter]:backdrop-blur-[14px]",
-        scrolled
-          ? "bg-[rgba(11,14,20,0.86)] border-b border-[rgba(148,163,184,0.16)] shadow-[0_8px_28px_rgba(0,0,0,0.34)]"
-          : "bg-[rgba(11,14,20,0.72)] border-b border-[rgba(100,116,139,0.14)]"
+        "ginga-header border-b border-[var(--color-border-subtle)]",
+        scrolled && "shadow-[var(--shadow-sm)]"
       )}
     >
-      <div className="mx-auto flex h-16 max-w-[var(--container-xl)] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-12">
         {/* Esquerda: Símbolo oficial 03 — Tactical Field + Assinatura GINGA */}
         <Link
           href="/"
@@ -47,7 +46,7 @@ export function AppHeader({ showDesignLabLink = false }: AppHeaderProps) {
         {/* Centro: Quatro destinos principais em Desktop/Tablet */}
         <nav
           aria-label="Navegação principal"
-          className="hidden md:flex items-center gap-1 rounded-full bg-[rgba(19,24,34,0.72)] p-1 border border-[rgba(255,255,255,0.06)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+          className="hidden md:flex items-center gap-1"
         >
           {PRIMARY_NAV_ITEMS.map((item) => {
             const active = isNavItemActive(pathname, item.href);
@@ -57,9 +56,9 @@ export function AppHeader({ showDesignLabLink = false }: AppHeaderProps) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex items-center justify-center min-h-[38px] px-4 rounded-full text-sm transition-colors duration-[var(--duration-micro)]",
+                  "relative inline-flex items-center justify-center min-h-[44px] px-3 lg:px-4 text-sm transition-colors duration-[var(--duration-micro)]",
                   active
-                    ? "font-semibold text-[var(--color-text-primary)]"
+                    ? "font-semibold text-[var(--color-primary-text)]"
                     : "font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 )}
               >
@@ -67,17 +66,11 @@ export function AppHeader({ showDesignLabLink = false }: AppHeaderProps) {
                   <motion.span
                     layoutId="ginga-desktop-nav-pill"
                     transition={GINGA_TRANSITIONS.micro}
-                    className="absolute inset-0 rounded-full bg-[var(--color-bg-surface-elevated)] border border-[rgba(47,107,255,0.42)] shadow-[0_1px_0_rgba(255,255,255,0.08)_inset,0_4px_14px_rgba(47,107,255,0.18)]"
+                    className="absolute inset-x-3 bottom-0 h-0.5 bg-[var(--color-primary-text)]"
                   />
                 )}
                 <span className="relative z-10 inline-flex items-center gap-1.5">
                   <span>{item.label}</span>
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-[var(--color-primary)]"
-                    />
-                  )}
                 </span>
               </Link>
             );
@@ -86,13 +79,14 @@ export function AppHeader({ showDesignLabLink = false }: AppHeaderProps) {
 
         {/* Direita: Ação contextual real (apenas quando aplicável, sem ruído visual) */}
         <div className="flex items-center justify-end gap-2 min-w-[40px] md:min-w-[118px]">
+          <ThemeToggle />
           {showDesignLabLink && (
             <Link
               href="/dev/design-system"
-              className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-full border border-[var(--color-border-subtle)] bg-[rgba(19,24,34,0.72)] text-xs font-mono text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)] transition-colors duration-[var(--duration-instant)]"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] text-xs font-mono text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)] transition-colors duration-[var(--duration-instant)]"
             >
               <FlaskConical className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
-              <span className="hidden sm:inline">Design Lab</span>
+              <span className="hidden lg:inline">Design Lab</span>
             </Link>
           )}
         </div>
