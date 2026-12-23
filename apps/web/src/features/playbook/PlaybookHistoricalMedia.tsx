@@ -79,15 +79,21 @@ export function PlaybookHistoricalMedia({
           <span className="truncate" title={photo.caption}>
             {photo.caption}
           </span>
-          <a
-            href={photo.licenseUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="shrink-0 font-mono text-[9px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] underline-offset-2 hover:underline"
-            title={`${photo.author} · ${photo.license}`}
-          >
-            {photo.license}
-          </a>
+          {photo.license && photo.licenseUrl ? (
+            <a
+              href={photo.licenseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 font-mono text-[9px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] underline-offset-2 hover:underline"
+              title={photo.author ? `${photo.author} · ${photo.license}` : photo.license}
+            >
+              {photo.license}
+            </a>
+          ) : photo.license ? (
+            <span className="shrink-0 font-mono text-[9px] text-[var(--color-text-secondary)]">
+              {photo.license}
+            </span>
+          ) : null}
         </figcaption>
       </figure>
     );

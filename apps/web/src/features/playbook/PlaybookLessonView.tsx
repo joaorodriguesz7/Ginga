@@ -594,25 +594,39 @@ export function PlaybookLessonView({
                     <strong className="text-[var(--color-text-secondary)]">
                       Foto histórica:
                     </strong>{" "}
-                    {photo.author} ·{" "}
-                    <a
-                      href={photo.licenseUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[var(--color-primary-text)] hover:underline"
-                    >
-                      {photo.license}
-                    </a>{" "}
-                    ·{" "}
-                    <a
-                      href={photo.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[var(--color-primary-text)] hover:underline"
-                    >
-                      Fonte original
-                    </a>
-                    . {photo.modifications}
+                    {photo.author ? `${photo.author} · ` : ""}
+                    {photo.license && photo.licenseUrl ? (
+                      <>
+                        <a
+                          href={photo.licenseUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[var(--color-primary-text)] hover:underline"
+                        >
+                          {photo.license}
+                        </a>
+                        {photo.sourceUrl ? " · " : ""}
+                      </>
+                    ) : photo.license ? (
+                      <>
+                        {photo.license}
+                        {photo.sourceUrl ? " · " : ""}
+                      </>
+                    ) : null}
+                    {photo.sourceUrl && (
+                      <>
+                        <a
+                          href={photo.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[var(--color-primary-text)] hover:underline"
+                        >
+                          Fonte original
+                        </a>
+                        {" · "}
+                      </>
+                    )}
+                    {photo.modifications}
                   </div>
                 )}
               </div>

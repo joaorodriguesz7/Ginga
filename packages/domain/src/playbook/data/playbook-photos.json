@@ -2,19 +2,70 @@
   "version": 1,
   "approved": [
     {
+      "slug": "brasil-1970",
+      "src": "/images/playbook/brasil-1970-840.webp",
+      "srcSm": "/images/playbook/brasil-1970-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular da Seleção Brasileira posando antes de partida na Copa do Mundo de 1970",
+      "caption": "Seleção Brasileira na Copa do Mundo de 1970",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 35%"
+    },
+    {
       "slug": "holanda-1974",
       "src": "/images/playbook/holanda-1974-840.webp",
       "srcSm": "/images/playbook/holanda-1974-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Rinus Michels e jogadores da seleção holandesa em Zeist, maio de 1974",
-      "caption": "Michels com jogadores da Holanda em Zeist, em maio de 1974",
-      "author": "Rob Mieremet / Anefo",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Selectie_Nederlands_elftal_voor_WK_voetbal_1974_bijeen_in_Zeist_vlnr_Vos%2C_M%2C_Bestanddeelnr_927-2270.jpg",
-      "license": "CC0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
+      "alt": "Formação titular da seleção holandesa posando em campo na Copa do Mundo de 1974",
+      "caption": "Seleção da Holanda na Copa do Mundo de 1974",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
       "focalPoint": "50% 28%"
+    },
+    {
+      "slug": "brasil-1982",
+      "src": "/images/playbook/brasil-1982-840.webp",
+      "srcSm": "/images/playbook/brasil-1982-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular da Seleção Brasileira posando em campo na Copa do Mundo de 1982",
+      "caption": "Seleção Brasileira na Copa do Mundo de 1982",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 24%"
+    },
+    {
+      "slug": "argentina-1986",
+      "src": "/images/playbook/argentina-1986-840.webp",
+      "srcSm": "/images/playbook/argentina-1986-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular da seleção da Argentina posando em campo na Copa do Mundo de 1986",
+      "caption": "Seleção da Argentina na Copa do Mundo de 1986",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 22%"
+    },
+    {
+      "slug": "dynamo-1986",
+      "src": "/images/playbook/dynamo-1986-840.webp",
+      "srcSm": "/images/playbook/dynamo-1986-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular do Dynamo Kyiv posando em campo na temporada de 1986",
+      "caption": "Dynamo Kyiv na temporada de 1986",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 24%"
+    },
+    {
+      "slug": "milan-sacchi",
+      "src": "/images/playbook/milan-sacchi-840.webp",
+      "srcSm": "/images/playbook/milan-sacchi-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular do Milan posando em campo no ciclo de Arrigo Sacchi (1987–1991)",
+      "caption": "Equipe do Milan no ciclo de Arrigo Sacchi (1987–1991)",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 24%"
     },
     {
       "slug": "barcelona-cruyff",
@@ -22,14 +73,21 @@
       "srcSm": "/images/playbook/barcelona-cruyff-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Jogadores do Barcelona comemorando a Copa dos Campeões da Europa de 1992",
-      "caption": "Barcelona na conquista europeia de 1992",
-      "author": "Eugeni Chafer",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Celebraci%C3%B3n_Barcelona_Copa_de_Europa_1992.jpg",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "50% 36%"
+      "alt": "Formação titular do Barcelona posando em campo sob comando de Johan Cruyff",
+      "caption": "Barcelona no ciclo de Johan Cruyff",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 28%"
+    },
+    {
+      "slug": "ajax-1995",
+      "src": "/images/playbook/ajax-1995-840.webp",
+      "srcSm": "/images/playbook/ajax-1995-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular do Ajax posando em campo no ciclo de Louis van Gaal",
+      "caption": "Equipe do Ajax no ciclo de Louis van Gaal",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 24%"
     },
     {
       "slug": "united-1999",
@@ -37,14 +95,21 @@
       "srcSm": "/images/playbook/united-1999-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Alex Ferguson e elenco do Manchester United no desfile da Tríplice Coroa em 1999",
-      "caption": "Desfile do Manchester United em 1999",
-      "author": "Seán Murray",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Manchester_United_Treble_celebration.jpg",
-      "license": "CC BY-SA 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "50% 34%"
+      "alt": "Formação titular do Manchester United posando em campo na temporada 1998/99",
+      "caption": "Manchester United na temporada 1998/99",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 26%"
+    },
+    {
+      "slug": "arsenal-2004",
+      "src": "/images/playbook/arsenal-2004-840.webp",
+      "srcSm": "/images/playbook/arsenal-2004-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Elenco do Arsenal comemorando o título invicto da Premier League de 2003/04 com a taça",
+      "caption": "Arsenal na conquista invicta de 2003/04",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 24%"
     },
     {
       "slug": "barcelona-guardiola",
@@ -52,14 +117,21 @@
       "srcSm": "/images/playbook/barcelona-guardiola-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Jogadores do Barcelona reunidos em campo em dezembro de 2011",
-      "caption": "Equipe do Barcelona em dezembro de 2011",
-      "author": "Christopher Johnson",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:FC_Barcelona_Team%2C_2011.jpg",
-      "license": "CC BY-SA 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "50% 30%"
+      "alt": "Formação titular do Barcelona posando em campo na temporada de 2011 sob comando de Pep Guardiola",
+      "caption": "Barcelona de Pep Guardiola em 2011",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 26%"
+    },
+    {
+      "slug": "inter-2010",
+      "src": "/images/playbook/inter-2010-840.webp",
+      "srcSm": "/images/playbook/inter-2010-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular da Inter de Milão posando em campo na temporada 2009/10",
+      "caption": "Inter de Milão na temporada 2009/10",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 26%"
     },
     {
       "slug": "espanha-2012",
@@ -82,14 +154,10 @@
       "srcSm": "/images/playbook/bayern-2013-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Estádio Camp Nou durante o confronto entre Barcelona e Bayern de Munique em 2013",
-      "caption": "Barcelona e Bayern de Munique no Camp Nou em 2013",
-      "author": "Little Savage",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Camp_Nou%2C_FC_Barcelona_-_FC_Bayern_Munich%2C_2013_-_17.JPG",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "50% 56%"
+      "alt": "Formação titular do Bayern de Munique posando em Wembley antes da final da Liga dos Campeões de 2013",
+      "caption": "Bayern de Munique na final europeia de 2013",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 28%"
     },
     {
       "slug": "atletico-2014",
@@ -112,14 +180,10 @@
       "srcSm": "/images/playbook/liverpool-klopp-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Jürgen Klopp comemorando no desfile do título europeu do Liverpool em 2019",
-      "caption": "Klopp no desfile do Liverpool em 2019",
-      "author": "Pete",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jurgen_Klopp_LFC_Parade_2019.jpg",
-      "license": "CC0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "50% 26%"
+      "alt": "Formação titular do Liverpool posando antes da final da Liga dos Campeões de 2019",
+      "caption": "Liverpool na final europeia de 2019",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 22%"
     },
     {
       "slug": "city-2023",
@@ -127,14 +191,10 @@
       "srcSm": "/images/playbook/city-2023-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Elenco do Manchester City em campo contra o Wolverhampton em setembro de 2022",
-      "caption": "Jogadores do City após o jogo contra o Wolves em 2022",
-      "author": "Bex Walton",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:WolvesvManCitySeptember2022_3.jpg",
-      "license": "CC BY 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "55% 58%"
+      "alt": "Formação titular do Manchester City posando em campo na temporada 2022/23",
+      "caption": "Manchester City na temporada 2022/23",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 32%"
     },
     {
       "slug": "real-ancelotti",
@@ -152,19 +212,26 @@
       "focalPoint": "50% 32%"
     },
     {
+      "slug": "leverkusen-2024",
+      "src": "/images/playbook/leverkusen-2024-840.webp",
+      "srcSm": "/images/playbook/leverkusen-2024-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular do Bayer Leverkusen posando em campo na temporada 2023/24",
+      "caption": "Bayer Leverkusen na temporada 2023/24",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 24%"
+    },
+    {
       "slug": "psg-enrique",
       "src": "/images/playbook/psg-enrique-840.webp",
       "srcSm": "/images/playbook/psg-enrique-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Jogadores do Paris Saint-Germain celebrando juntos contra o Manchester City em janeiro de 2025",
-      "caption": "PSG contra o Manchester City em janeiro de 2025",
-      "author": "Like tears in rain",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Paris_Saint-Germain_-_Manchester_City_FC%2C_22_January_2025_%281140%29.jpg",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "50% 56%"
+      "alt": "Formação titular do Paris Saint-Germain posando em campo no ciclo de Luis Enrique",
+      "caption": "Paris Saint-Germain sob comando de Luis Enrique",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 24%"
     },
     {
       "slug": "flamengo-2019",
@@ -172,13 +239,9 @@
       "srcSm": "/images/playbook/flamengo-2019-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Treinador Jorge Jesus no ano de 2019",
-      "caption": "Jorge Jesus em 2019",
-      "author": "Wiki0096",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:JorgeJesus2019.jpg",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
+      "alt": "Formação titular do Flamengo posando antes da final da Libertadores de 2019",
+      "caption": "Flamengo na final da Libertadores de 2019",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
       "focalPoint": "50% 24%"
     },
     {
@@ -187,14 +250,32 @@
       "srcSm": "/images/playbook/corinthians-2015-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Placar da vitória do Corinthians sobre o São Paulo no Brasileirão de 2015",
-      "caption": "Corinthians x São Paulo no Brasileirão de 2015",
-      "author": "Anderson Bueno Pereira",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:SCCP_x_SPFC.jpg",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "40% 54%"
+      "alt": "Formação titular do Corinthians posando em campo no Brasileirão de 2015",
+      "caption": "Corinthians no Brasileirão de 2015",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 24%"
+    },
+    {
+      "slug": "flamengo-1982",
+      "src": "/images/playbook/flamengo-1982-840.webp",
+      "srcSm": "/images/playbook/flamengo-1982-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular do Flamengo posando em campo na campanha de 1982",
+      "caption": "Flamengo na campanha de 1982",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 22%"
+    },
+    {
+      "slug": "cruzeiro-2003",
+      "src": "/images/playbook/cruzeiro-2003-840.webp",
+      "srcSm": "/images/playbook/cruzeiro-2003-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular do Cruzeiro posando em campo na campanha da Tríplice Coroa de 2003",
+      "caption": "Cruzeiro na temporada de 2003",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 28%"
     },
     {
       "slug": "gremio-2017",
@@ -202,14 +283,43 @@
       "srcSm": "/images/playbook/gremio-2017-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Jogadores do Grêmio comemorando juntos na Libertadores de 2017",
-      "caption": "Barcelona de Guayaquil e Grêmio pela Libertadores de 2017",
-      "author": "Agencia de Noticias ANDES",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:BARCELONA-GREMIO_%2837938123841%29.jpg",
-      "license": "CC BY-SA 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "50% 28%"
+      "alt": "Formação titular do Grêmio posando antes da final da Libertadores de 2017",
+      "caption": "Grêmio na final da Libertadores de 2017",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 24%"
+    },
+    {
+      "slug": "palmeiras-1973",
+      "src": "/images/playbook/palmeiras-1973-840.webp",
+      "srcSm": "/images/playbook/palmeiras-1973-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular do Palmeiras posando em campo na campanha de 1973",
+      "caption": "Palmeiras na campanha de 1973",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 18%"
+    },
+    {
+      "slug": "sao-paulo-2007",
+      "src": "/images/playbook/sao-paulo-2007-840.webp",
+      "srcSm": "/images/playbook/sao-paulo-2007-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular do São Paulo posando em campo no Brasileirão de 2007",
+      "caption": "São Paulo no Brasileirão de 2007",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 42%"
+    },
+    {
+      "slug": "santos-2002",
+      "src": "/images/playbook/santos-2002-840.webp",
+      "srcSm": "/images/playbook/santos-2002-480.webp",
+      "width": 840,
+      "height": 525,
+      "alt": "Formação titular do Santos posando em campo no Brasileirão de 2002",
+      "caption": "Santos na campanha de 2002",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 30%"
     },
     {
       "slug": "palmeiras-2022",
@@ -227,99 +337,16 @@
       "focalPoint": "50% 30%"
     },
     {
-      "slug": "arsenal-2004",
-      "src": "/images/playbook/arsenal-2004-840.webp",
-      "srcSm": "/images/playbook/arsenal-2004-480.webp",
+      "slug": "botafogo-2024",
+      "src": "/images/playbook/botafogo-2024-840.webp",
+      "srcSm": "/images/playbook/botafogo-2024-480.webp",
       "width": 840,
       "height": 525,
-      "alt": "Elenco do Arsenal comemorando a temporada invicta no desfile de 2004",
-      "caption": "Desfile do Arsenal em 2004",
-      "author": "Dineshcooper",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Arsenal_open_top_bus_parade_2004.jpg",
-      "license": "Public domain",
-      "licenseUrl": "https://commons.wikimedia.org/wiki/Template:PD-user",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "50% 34%"
-    },
-    {
-      "slug": "dynamo-1986",
-      "src": "/images/playbook/dynamo-1986-840.webp",
-      "srcSm": "/images/playbook/dynamo-1986-480.webp",
-      "width": 840,
-      "height": 525,
-      "alt": "Treinador Valeriy Lobanovskyi em setembro de 1985, temporada 1985/86",
-      "caption": "Valeriy Lobanovskyi em setembro de 1985 (temporada 1985/86)",
-      "author": "Nationaal Archief / Anefo",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Valeri_Lobanovsky.jpg",
-      "license": "CC0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "50% 44%"
-    },
-    {
-      "slug": "inter-2010",
-      "src": "/images/playbook/inter-2010-840.webp",
-      "srcSm": "/images/playbook/inter-2010-480.webp",
-      "width": 840,
-      "height": 525,
-      "alt": "Treinador José Mourinho à frente da Inter de Milão em agosto de 2009",
-      "caption": "José Mourinho no comando da Inter de Milão em agosto de 2009",
-      "author": "Steindy",
-      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jose_Mourinho_-_Inter_Mailand_(6).jpg",
-      "license": "CC BY-SA 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-      "modifications": "Conversão para P&B, ajuste leve de contraste e recorte horizontal 16:10 redimensionado (840×525 e 480×300 WebP).",
-      "focalPoint": "50% 22%"
+      "alt": "Formação titular do Botafogo posando antes de partida da Libertadores de 2024",
+      "caption": "Botafogo na Libertadores de 2024",
+      "modifications": "Imagem do acervo fornecido ajustada em recorte 16:10 (840×525 e 480×300 WebP) e exibida em P&B.",
+      "focalPoint": "50% 24%"
     }
   ],
-  "pending": [
-    {
-      "slug": "brasil-1970",
-      "reason": "Candidato El Gráfico sob PD-AR-Photo/PD-1996 sem confirmação de domínio público no Brasil e sem autoria identificada; mantido pendente."
-    },
-    {
-      "slug": "brasil-1982",
-      "reason": "Candidato El Gráfico sob PD-AR-Photo sem confirmação de domínio público no Brasil e sem autoria identificada; mantido pendente."
-    },
-    {
-      "slug": "argentina-1986",
-      "reason": "Candidato El Gráfico sob PD-AR-Photo sem confirmação de domínio público global/BR e sem autoria identificada; mantido pendente."
-    },
-    {
-      "slug": "milan-sacchi",
-      "reason": "Sem registro de grupo ou treinador da época (1987–1991) com licença aberta confirmada no Wikimedia Commons (fotos localizadas de Arrigo Sacchi são de 2007)."
-    },
-    {
-      "slug": "ajax-1995",
-      "reason": "Sem foto livre confirmada da equipe ou de Van Gaal na campanha 1994/95 no Wikimedia Commons (registros livres encontrados são de 1988 ou 2009+)."
-    },
-    {
-      "slug": "leverkusen-2024",
-      "reason": "Sem foto livre confirmada da equipe ou de Xabi Alonso na temporada 2023/24 no Wikimedia Commons."
-    },
-    {
-      "slug": "flamengo-1982",
-      "reason": "Sem registro livre confirmado da equipe ou de Carpegiani/Zico na época (1980–1983) no Wikimedia Commons."
-    },
-    {
-      "slug": "cruzeiro-2003",
-      "reason": "Sem foto livre confirmada da equipe ou de Luxemburgo em 2003 adequada ao cabeçalho esportivo no Wikimedia Commons."
-    },
-    {
-      "slug": "palmeiras-1973",
-      "reason": "Sem registro livre confirmado do elenco do Palmeiras ou de Oswaldo Brandão em 1972–1974 (registros de Ademir da Guia em 1974 são pela Seleção Brasileira)."
-    },
-    {
-      "slug": "sao-paulo-2007",
-      "reason": "Sem foto livre confirmada do elenco do São Paulo ou de Muricy Ramalho em 2006–2008 no Wikimedia Commons."
-    },
-    {
-      "slug": "santos-2002",
-      "reason": "Sem foto livre confirmada do elenco do Santos ou de Emerson Leão em 2002 no Wikimedia Commons."
-    },
-    {
-      "slug": "botafogo-2024",
-      "reason": "Sem foto livre confirmada do elenco em campo ou de Artur Jorge no Botafogo em 2024 no Wikimedia Commons (registros localizados são apenas de torcida/troféu ou de 2023 no Braga)."
-    }
-  ]
+  "pending": []
 }
