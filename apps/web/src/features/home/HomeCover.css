@@ -357,7 +357,7 @@
 }
 
 .cover-wordmark-wrap {
-  width: min(88vw, 430px);
+  width: min(82vw, 390px);
   color: var(--cover-ink);
 }
 
@@ -388,7 +388,7 @@
 
   .cover-wordmark-wrap {
     grid-column: 2;
-    width: min(58vw, 94cqh, 860px);
+    width: min(50vw, 80cqh, 740px);
   }
 
   .cover-slogan-mobile {
@@ -467,13 +467,13 @@
 
 @media (min-width: 768px) and (min-height: 580px) {
   .cover-gallery-region {
-    margin-top: calc(-1 * clamp(22px, 4.4cqh, 40px));
+    margin-top: clamp(8px, 1.4cqh, 16px);
   }
 
   .cover-carousel-viewport {
     min-height: 0;
     align-items: flex-start;
-    padding-top: clamp(2px, 0.5cqh, 8px);
+    padding-top: clamp(4px, 0.8cqh, 10px);
     padding-bottom: clamp(4px, 1cqh, 12px);
   }
 }
