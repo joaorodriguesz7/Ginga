@@ -477,17 +477,17 @@ export function PlaybookCatalogView() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p
-                            className={`text-[13px] leading-snug line-clamp-2 ${
+                            className={`text-[13px] leading-snug truncate ${
                               isSelected
                                 ? "font-semibold text-[var(--color-primary-text)]"
                                 : "font-medium text-[var(--color-text-primary)]"
                             }`}
                           >
-                            {item.plus.headline}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-[var(--color-text-muted)] truncate">
                             {item.lesson.team} · {item.lesson.period}
                             <span className="sr-only"> · {item.lesson.coach}</span>
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[var(--color-text-muted)] line-clamp-2">
+                            {item.plus.headline}
                           </p>
                         </div>
                       </button>
@@ -866,10 +866,10 @@ export function PlaybookCatalogView() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold leading-tight truncate">
-                            {item.plus.headline}
+                            {item.lesson.team} ({item.lesson.period}) · {item.lesson.coach}
                           </p>
                           <p className="text-xs text-[var(--color-text-muted)] truncate">
-                            {item.lesson.team} ({item.lesson.period}) · {item.lesson.coach}
+                            {item.plus.headline}
                           </p>
                         </div>
                         {isSelected && (
